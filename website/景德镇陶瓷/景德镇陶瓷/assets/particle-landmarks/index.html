@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>景德镇 · 窑火与尘埃 — 粒子地标之旅</title>
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- 3D 粒子画布 -->
+  <canvas id="scene"></canvas>
+  <div class="vignette"></div>
+
+  <!-- 顶部进度条 -->
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+  <!-- 顶部标识 -->
+  <header class="topbrand">瓷都粒子 · JINGDEZHEN IN PARTICLES</header>
+
+  <!-- 右侧导航点 -->
+  <nav class="dots" id="dots"></nav>
+
+  <!-- 加载层 -->
+  <div class="overlay loader" id="loader">
+    <div class="loader-inner">
+      <div class="loader-ring"></div>
+      <div class="loader-text">正在唤醒窑火…</div>
+      <div class="loader-sub" id="loaderSub">0 / 9</div>
+      <div class="loader-progress"><div class="loader-progress-bar" id="loaderBar"></div></div>
+    </div>
+  </div>
+
+  <!-- 序章 -->
+  <section class="intro" id="intro">
+    <div class="intro-inner">
+      <p class="kicker">自然粒子流动 · 地标重生</p>
+      <h1 class="title">景德镇<br/><span>窑火与尘埃</span></h1>
+      <p class="lede">九处地标，在粒子的聚散之间重新生长。<br/>它们是这座瓷都，留在时光里的记忆。</p>
+      <div class="scroll-hint">
+        <span>向下滚动，让尘埃重新生长</span>
+        <div class="arrow"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 章节由 JS 注入 -->
+  <main id="chapters"></main>
+
+  <!-- 终章 -->
+  <section class="outro" id="outro">
+    <div class="outro-inner">
+      <h2>尘埃落定，记忆永存</h2>
+      <p>当最后一颗粒子归位，<br/>瓷都仍在呼吸。</p>
+      <button class="restart" id="restart">重新开始这场相遇</button>
+    </div>
+  </section>
+
+  <!-- 不支持 WebGL 时的提示 -->
+  <div class="overlay nowebgl" id="nowebgl" style="display:none">
+    <div class="nowebgl-inner">
+      <h2>需要 WebGL 支持</h2>
+      <p>当前浏览器未能启用 WebGL，无法呈现粒子场景。<br/>请使用较新版本的 Chrome / Edge / Safari 打开。</p>
+    </div>
+  </div>
+
+  <!-- 全局错误浮层（任何 JS / 加载 / WebGL 失败都在此显示可读原因） -->
+  <div class="overlay fatal" id="fatal" style="display:none">
+    <div class="fatal-inner">
+      <h2>页面无法正常加载</h2>
+      <p class="fatal-msg" id="fatalMsg"></p>
+      <p class="fatal-hint">请确认通过 <b>http://localhost:8000</b> 访问（不要直接双击 index.html），<br/>并确保本地服务器仍在运行。</p>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

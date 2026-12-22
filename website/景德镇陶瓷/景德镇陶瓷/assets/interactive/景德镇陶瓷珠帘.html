@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="景德镇陶瓷珠帘 — 可交互文字珠帘展示"
+    />
+    <link rel="icon" href="data:," />
+    <title>景德镇陶瓷珠帘</title>
+    <style>
+      :root {
+        /* 青花瓷色调 */
+        --paper: #f7f9fb; /* 瓷白底 */
+        --ink: #1a3a5c; /* 青花蓝 */
+        --muted: #5a7a8c; /* 灰蓝 */
+        --hairline: rgba(26, 58, 92, 0.28);
+        --seal: #9c2b22; /* 朱砂印红 */
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      .artboard {
+        position: relative;
+        min-height: 100svh;
+        overflow: hidden;
+        isolation: isolate;
+        background:
+          repeating-linear-gradient(
+            91deg,
+            rgba(26, 58, 92, 0.02) 0 1px,
+            transparent 1px 11px
+          ),
+          repeating-linear-gradient(
+            2deg,
+            rgba(26, 58, 92, 0.014) 0 1px,
+            transparent 1px 14px
+          ),
+          radial-gradient(
+            circle at 53% 14%,
+            rgba(255, 255, 255, 0.42),
+            transparent 36%
+          ),
+          /* 底部一抹青花水韵 */
+          radial-gradient(
+            ellipse 86% 52% at 50% 102%,
+            rgba(60, 100, 130, 0.14),
+            transparent 62%
+          ),
+          var(--paper);
+      }
+
+      .artboard::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        opacity: 0.05;
+        background:
+          radial-gradient(
+            circle at 50% 40%,
+            rgba(255, 255, 255, 0.5),
+            transparent 60%
+          );
+      }
+
+      #curtain {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        cursor: none;
+        touch-action: none;
+      }
+
+      /* 顶部标题 */
+      .heritage-title {
+        position: absolute;
+        z-index: 8;
+        top: clamp(16px, 2.6vh, 28px);
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        font:
+          500 clamp(18px, 2.4vw, 30px)/1.2 "Songti SC",
+          SimSun,
+          Georgia,
+          "Times New Roman",
+          serif;
+        letter-spacing: 0.22em;
+        color: var(--ink);
+        pointer-events: none;
+      }
+
+      .temple {
+        position: absolute;
+        z-index: 4;
+        top: clamp(54px, 8.5vh, 86px);
+        left: 50%;
+        width: min(260px, 30vw);
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+
+      .temple img {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: auto;
+        display: block;
+        filter: drop-shadow(0 18px 28px rgba(26, 58, 92, 0.12))
+          drop-shadow(0 6px 10px rgba(26, 58, 92, 0.08));
+      }
+
+      .temple picture {
+        display: block;
+      }
+
+      .headline {
+        position: absolute;
+        z-index: 6;
+        left: clamp(28px, 6vw, 112px);
+        bottom: clamp(72px, 11vh, 118px);
+        width: min(330px, 31vw);
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        margin: 0 0 16px;
+        font:
+          12px/1.3 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0;
+        font:
+          500 clamp(48px, 5.5vw, 86px)/0.86 "Songti SC",
+          SimSun,
+          Georgia,
+          "Times New Roman",
+          serif;
+        letter-spacing: 0;
+        line-height: 1.2;
+      }
+      .rule {
+        display: inline-block;
+        width: 76px;
+        margin-left: 15px;
+        border-top: 1px solid var(--ink);
+        transform: translateY(-0.35em);
+      }
+
+      /* 右下角介绍：多行面板 */
+      .caption {
+        position: absolute;
+        z-index: 6;
+        right: clamp(20px, 4vw, 56px);
+        bottom: clamp(20px, 4vh, 40px);
+        width: min(300px, 38vw);
+        margin: 0;
+        padding: 14px 16px 15px;
+        color: var(--ink);
+        background: rgba(247, 249, 251, 0.86);
+        border: 1px solid var(--hairline);
+        border-radius: 3px;
+        box-shadow: 8px 10px 22px rgba(26, 58, 92, 0.08);
+        backdrop-filter: blur(3px);
+        font:
+          12px/1.72 "Songti SC",
+          SimSun,
+          serif;
+        text-align: justify;
+        text-justify: inter-ideograph;
+        pointer-events: none;
+      }
+      .caption b {
+        display: block;
+        margin-bottom: 6px;
+        font:
+          600 13px/1.4 "Songti SC",
+          SimSun,
+          serif;
+        letter-spacing: 0.06em;
+        color: var(--seal);
+      }
+
+      .cursor {
+        position: absolute;
+        z-index: 12;
+        width: 12px;
+        height: 12px;
+        border: 1px solid rgba(26, 58, 92, 0.7);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .artboard.is-active .cursor {
+        opacity: 1;
+      }
+
+      @media (max-width: 720px) {
+        .temple {
+          top: 86px;
+          width: min(420px, 88vw);
+        }
+
+        .headline {
+          left: 24px;
+          bottom: 62px;
+          width: min(285px, 72vw);
+        }
+        h1 {
+          font-size: clamp(42px, 14vw, 66px);
+        }
+        .caption {
+          right: 12px;
+          left: 12px;
+          bottom: 12px;
+          width: auto;
+          max-width: none;
+          padding: 11px 13px;
+          font-size: 11px;
+          line-height: 1.62;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="artboard" id="artboard">
+      <canvas id="curtain" aria-label="可交互的景德镇陶瓷文字珠帘"></canvas>
+
+      <div class="heritage-title" id="heritageTitle">景德镇陶瓷珠帘</div>
+
+      <div class="temple" id="temple">
+        <picture>
+          <source id="templeSource" srcset="./景德镇陶瓷珠帘.png" type="image/png" />
+          <img
+            id="templeImg"
+            src="./景德镇陶瓷珠帘.png"
+            fetchpriority="high"
+            decoding="async"
+            alt="景德镇陶瓷珠帘"
+          />
+        </picture>
+      </div>
+
+      <section class="headline" id="home">
+        <p class="eyebrow">/ 千年窑火</p>
+        <h1>青花<br /><span>瓷韵</span></h1>
+      </section>
+
+      <p class="caption" id="story">
+        <b>景德镇陶瓷珠帘 · 非遗新生</b>
+        一捧高岭土，千载窑火情。景德镇，一座因瓷而生的城，炉火岁岁不息。匠人以钴料为墨，素坯作纸，于釉下晕染青花雅韵，经烈火淬炼，凝就蓝白相映的东方诗意。从古丝绸之路远渡重洋，到如今数字时代焕新重生，青花瓷不止是器物，更是流淌千年的文化印记。借数字交互，让沉睡的瓷韵挣脱展柜桎梏，让非遗文脉，在光影之间流转不息。
+      </p>
+
+      <div class="cursor" id="cursor" aria-hidden="true"></div>
+    </main>
+
+    <script>
+      (() => {
+        const artboard = document.getElementById("artboard");
+        const canvas = document.getElementById("curtain");
+        const ctx = canvas.getContext("2d", {
+          alpha: true,
+          desynchronized: true,
+        });
+        const cursor = document.getElementById("cursor");
+        const temple = document.getElementById("temple");
+        const templeImg = document.getElementById("templeImg");
+        const chains = [];
+
+        // 珠帘文字：景德镇陶瓷珠帘文案
+        const defaultGlyphs = `景德镇，被誉为千年瓷都，地处江西东北部，拥有两千多年制陶历史。北宋景德年间，因烧制精美贡瓷得名，元明清设立御窑厂，是古代陶瓷生产中心。景德镇瓷器素有"白如玉、明如镜、薄如纸、声如磬"的美誉。四大名瓷分别为青花瓷、粉彩瓷、玲珑瓷、颜色釉瓷。青花瓷以钴料作画，釉下发色，经久不褪；粉彩色彩柔和细腻；玲珑瓷精巧通透；颜色釉变幻瑰丽。古代瓷器经由海上丝绸之路远销海外，深刻影响世界陶瓷发展。如今这里传统柴窑与现代工艺并存，既有仿古官窑作品，也涌现大量文创陶艺，传承着中华瓷文化。`;
+
+        const glyphs = defaultGlyphs;
+        const mouse = {
+          x: -999,
+          y: -999,
+          oldX: -999,
+          oldY: -999,
+          active: false,
+        };
+        const physics = {
+          strength: 0.82,
+          radius: 34,
+          friction: 0.95,
+          gravity: 0.18,
+        };
+        const sound = {
+          context: null,
+          output: null,
+          lastStrike: [],
+          lastGlobal: 0,
+          voices: 0,
+          scale: [
+            523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51,
+            1567.98, 1760,
+          ],
+        };
+        // 青花瓷风：蓝白飘带
+        const RIBBON_COLORS = [
+          "rgba(26, 58, 92, 0.05)",
+          "rgba(40, 76, 110, 0.045)",
+          "rgba(20, 50, 80, 0.042)",
+          "rgba(55, 90, 120, 0.038)",
+        ];
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+
+        function unlockSound() {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) return;
+          if (!sound.context) {
+            const context = new AudioContext();
+            const output = context.createGain();
+            const compressor = context.createDynamicsCompressor();
+            const delay = context.createDelay(0.3);
+            const feedback = context.createGain();
+            const wet = context.createGain();
+
+            output.gain.value = 0.62;
+            compressor.threshold.value = -18;
+            compressor.ratio.value = 3;
+            delay.delayTime.value = 0.11;
+            feedback.gain.value = 0.14;
+            wet.gain.value = 0.13;
+
+            output.connect(compressor);
+            output.connect(delay);
+            delay.connect(feedback);
+            feedback.connect(delay);
+            delay.connect(wet);
+            wet.connect(compressor);
+            compressor.connect(context.destination);
+            sound.context = context;
+            sound.output = output;
+          }
+          if (sound.context.state === "suspended")
+            sound.context.resume().catch(() => {});
+        }
+
+        function strikeChain(columnIndex, impact, x) {
+          const context = sound.context;
+          if (!context || context.state !== "running" || impact < 1.1) return;
+
+          const timestamp = performance.now();
+          if (timestamp - (sound.lastStrike[columnIndex] || 0) < 95) return;
+          if (timestamp - sound.lastGlobal < 28 || sound.voices >= 8) return;
+
+          sound.lastStrike[columnIndex] = timestamp;
+          sound.lastGlobal = timestamp;
+          sound.voices += 1;
+
+          const now = context.currentTime;
+          const frequency = sound.scale[columnIndex % sound.scale.length];
+          const level = 0.028 + (Math.min(impact, 18) / 18) * 0.075;
+          const duration = 0.72 + Math.random() * 0.32;
+          const spatial = context.createStereoPanner
+            ? context.createStereoPanner()
+            : context.createGain();
+          const pan = Math.max(-0.9, Math.min(0.9, (x / width) * 2 - 1));
+          if (spatial.pan) spatial.pan.setValueAtTime(pan, now);
+          spatial.connect(sound.output);
+
+          [
+            { ratio: 1, amount: 1, decay: 1 },
+            { ratio: 2.01, amount: 0.24, decay: 0.62 },
+            { ratio: 3.96, amount: 0.1, decay: 0.38 },
+          ].forEach((partial) => {
+            const oscillator = context.createOscillator();
+            const envelope = context.createGain();
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(frequency * partial.ratio, now);
+            oscillator.detune.setValueAtTime((Math.random() - 0.5) * 8, now);
+            envelope.gain.setValueAtTime(level * partial.amount, now);
+            envelope.gain.exponentialRampToValueAtTime(
+              0.0001,
+              now + duration * partial.decay,
+            );
+            oscillator.connect(envelope);
+            envelope.connect(spatial);
+            oscillator.start(now);
+            oscillator.stop(now + duration + 0.05);
+          });
+
+          window.setTimeout(
+            () => {
+              sound.voices = Math.max(0, sound.voices - 1);
+              spatial.disconnect();
+            },
+            (duration + 0.15) * 1000,
+          );
+        }
+
+        function build() {
+          chains.length = 0;
+          const source = glyphs;
+
+          const narrow = width < 720;
+          const maxColumns = narrow ? 16 : 26;
+          const minColumns = 2;
+
+          const MIN_CURTAIN_HEIGHT = narrow ? 260 : 360;
+          const fontSpacingFactor = 26;
+
+          const absoluteMinRows = Math.ceil(
+            MIN_CURTAIN_HEIGHT / fontSpacingFactor,
+          );
+
+          const rowCapacity = Math.max(1, absoluteMinRows - 1);
+          let columns = Math.max(
+            minColumns,
+            Math.min(maxColumns, Math.ceil(source.length / rowCapacity)),
+          );
+
+          const templeRect = temple.getBoundingClientRect();
+          const artboardRect = artboard.getBoundingClientRect();
+          const buildingCenter =
+            templeRect.left - artboardRect.left + templeRect.width * 0.5;
+          // 用固定列间距反推珠帘总宽，让每条珠帘之间留出明显空隙
+          const columnGap = narrow ? 16 : 24;
+          const maxCurtainWidth = width * 0.94;
+          const curtainWidth = Math.min(
+            maxCurtainWidth,
+            (columns - 1) * columnGap,
+          );
+          const left = buildingCenter - curtainWidth / 2;
+          const templeTop = templeRect.top - artboardRect.top;
+          const imageBottom = templeTop + templeRect.height - 2;
+
+          const requiredTextRows =
+            Math.max(1, Math.ceil(source.length / columns)) + 1;
+
+          // 珠帘在「图片底部 — 画面底部」的可用区内垂直居中
+          const reserveTop = imageBottom + 14;
+          const reserveBottom = 70;
+          const availTop = reserveTop;
+          const availBottom = height - reserveBottom;
+          const span = Math.max(1, availBottom - availTop);
+          const maxAvailableRows = Math.max(
+            absoluteMinRows,
+            Math.floor(span / fontSpacingFactor) + 1,
+          );
+
+          let rows = Math.max(absoluteMinRows, requiredTextRows);
+          rows = Math.min(maxAvailableRows, rows);
+
+          // 行距自适应，并把珠帘整体垂直居中到可用区
+          const segFit = span / (rows - 1 || 1);
+          const segmentLength = Math.max(6.4, Math.min(segFit, 48));
+          const top = availTop + (span - (rows - 1) * segmentLength) / 2;
+
+          for (let column = 0; column < columns; column += 1) {
+            const x =
+              columns > 1
+              ? left + (column * curtainWidth) / (columns - 1)
+              : buildingCenter;
+
+            // 从右至左的传统阅读顺序：最右侧为第一列
+            const readingColumn = columns - 1 - column;
+            const chain = [];
+
+            for (let row = 0; row < rows; row += 1) {
+              const y = top + (row === 0 ? 0 : 4) + row * segmentLength;
+              let charToShow = "";
+
+              if (row > 0) {
+                const textRowIndex = row - 1;
+                const textRowsCount = rows - 1;
+                const globalIndex =
+                  readingColumn * textRowsCount + textRowIndex;
+
+                if (globalIndex < source.length) {
+                  charToShow = source[globalIndex];
+                }
+              }
+
+              chain.push({
+                x,
+                y,
+                oldX: x,
+                oldY: y,
+                anchorX: x,
+                anchorY: y,
+                pinned: row === 0,
+                restLength: segmentLength,
+                char: charToShow,
+                alpha: 0.8,
+              });
+            }
+            chain._ribbon = null;
+            chains.push(chain);
+          }
+        }
+
+        function resize() {
+          const rect = artboard.getBoundingClientRect();
+          width = rect.width;
+          height = rect.height;
+          dpr = Math.min(2, window.devicePixelRatio || 1);
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const fontSize = width < 720 ? 9.5 : 10.5;
+          ctx.font = `500 ${fontSize}px "Songti SC", SimSun, Georgia, serif`;
+
+          build();
+        }
+
+        function injectMouseDelta() {
+          if (!mouse.active) return;
+          const moveX = mouse.x - mouse.oldX;
+          const moveY = mouse.y - mouse.oldY;
+          const speed = Math.hypot(moveX, moveY);
+          if (speed < 0.01 || speed > 80) return;
+          for (
+            let chainIndex = 0;
+            chainIndex < chains.length;
+            chainIndex += 1
+          ) {
+            const chain = chains[chainIndex];
+            let strongestImpact = 0;
+            for (let index = 1; index < chain.length; index += 1) {
+              const point = chain[index];
+              const distance = Math.hypot(
+                point.x - mouse.oldX,
+                point.y - mouse.oldY,
+              );
+              if (distance >= physics.radius) continue;
+              const falloff = 1 - distance / physics.radius;
+              strongestImpact = Math.max(strongestImpact, speed * falloff);
+              point.x += moveX * physics.strength * falloff;
+              point.y += moveY * physics.strength * falloff;
+            }
+            if (strongestImpact > 0)
+              strikeChain(chainIndex, strongestImpact, chain[0].x);
+          }
+        }
+
+        function integrate() {
+          for (const chain of chains) {
+            for (const point of chain) {
+              if (point.pinned) continue;
+              const velocityX = (point.x - point.oldX) * physics.friction;
+              const velocityY = (point.y - point.oldY) * physics.friction;
+              point.oldX = point.x;
+              point.oldY = point.y;
+              point.x += velocityX;
+              point.y += velocityY + physics.gravity;
+            }
+          }
+        }
+
+        function constrain() {
+          for (let pass = 0; pass < 6; pass += 1) {
+            for (const chain of chains) {
+              const anchor = chain[0];
+              anchor.x = anchor.anchorX;
+              anchor.y = anchor.anchorY;
+              for (let index = 1; index < chain.length; index += 1) {
+                const a = chain[index - 1];
+                const b = chain[index];
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const distance = Math.max(0.0001, Math.hypot(dx, dy));
+                const difference = (distance - b.restLength) / distance;
+                if (a.pinned) {
+                  b.x -= dx * difference;
+                  b.y -= dy * difference;
+                } else {
+                  const cx = dx * difference * 0.5;
+                  const cy = dy * difference * 0.5;
+                  a.x += cx;
+                  a.y += cy;
+                  b.x -= cx;
+                  b.y -= cy;
+                }
+              }
+            }
+          }
+        }
+
+        function clamp(val, min, max) {
+          return Math.max(min, Math.min(max, val));
+        }
+
+        function updateRibbons(widthParam) {
+          for (let c = 0; c < chains.length; c += 1) {
+            const chain = chains[c];
+            const n = chain.length;
+            let ribbon = chain._ribbon;
+            if (!ribbon || ribbon.length !== n) {
+              ribbon = chain._ribbon = new Array(n);
+              for (let i = 0; i < n; i += 1) {
+                ribbon[i] = { lx: 0, ly: 0, rx: 0, ry: 0 };
+              }
+            }
+            for (let i = 0; i < n; i += 1) {
+              const prev = chain[i === 0 ? 0 : i - 1];
+              const next = chain[i === n - 1 ? n - 1 : i + 1];
+              const dx = next.x - prev.x;
+              const dy = next.y - prev.y;
+              const dist = Math.hypot(dx, dy) || 1;
+              const nx = -dy / dist;
+              const ny = dx / dist;
+              const extraExtend = i === n - 1 ? 6.5 : 0;
+              const point = chain[i];
+              const p = ribbon[i];
+              p.lx = point.x + nx * widthParam;
+              p.ly = point.y + ny * widthParam + extraExtend;
+              p.rx = point.x - nx * widthParam;
+              p.ry = point.y - ny * widthParam + extraExtend;
+            }
+          }
+        }
+
+        function draw() {
+          ctx.clearRect(0, 0, width, height);
+
+          const columnsCount = chains.length;
+          if (!columnsCount) return;
+
+          const widthParam = clamp(
+            ((width * 0.84) / columnsCount) * 0.34,
+            4.5,
+            6.5,
+          );
+
+          updateRibbons(widthParam);
+
+          ctx.shadowColor = "rgba(26, 58, 92, 0.08)";
+          ctx.shadowBlur = 3;
+          ctx.shadowOffsetX = 1.2;
+          ctx.shadowOffsetY = 2;
+          ctx.lineWidth = 0.5;
+          ctx.strokeStyle = "rgba(26, 58, 92, 0.06)";
+
+          for (let tone = 0; tone < 4; tone += 1) {
+            ctx.beginPath();
+            for (let c = tone; c < columnsCount; c += 4) {
+              const ribbon = chains[c]._ribbon;
+              const n = ribbon.length;
+              if (n < 2) continue;
+              ctx.moveTo(ribbon[0].lx, ribbon[0].ly);
+              for (let i = 1; i < n; i += 1)
+                ctx.lineTo(ribbon[i].lx, ribbon[i].ly);
+              for (let i = n - 1; i >= 0; i -= 1)
+                ctx.lineTo(ribbon[i].rx, ribbon[i].ry);
+              ctx.closePath();
+            }
+            ctx.fillStyle = RIBBON_COLORS[tone];
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          ctx.shadowColor = "transparent";
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+
+          // 青花蓝锚点珠
+          ctx.beginPath();
+          for (let c = 0; c < columnsCount; c += 1) {
+            const anchor = chains[c][0];
+            ctx.moveTo(anchor.x + 1.8, anchor.y + 2);
+            ctx.arc(anchor.x, anchor.y + 2, 1.8, 0, Math.PI * 2);
+          }
+          ctx.fillStyle = "rgba(26, 58, 92, 0.66)";
+          ctx.fill();
+
+          // 青花蓝字符
+          ctx.fillStyle = "#1a3a5c";
+          for (let c = 0; c < columnsCount; c += 1) {
+            const chain = chains[c];
+            for (let index = 1; index < chain.length; index += 1) {
+              const point = chain[index];
+              if (!point.char) continue;
+              ctx.fillText(point.char, point.x, point.y);
+            }
+          }
+        }
+
+        function frame() {
+          injectMouseDelta();
+
+          mouse.oldX = mouse.x;
+          mouse.oldY = mouse.y;
+
+          integrate();
+          constrain();
+          draw();
+          requestAnimationFrame(frame);
+        }
+
+        function enter(event) {
+          const rect = canvas.getBoundingClientRect();
+          const currentX = event.clientX - rect.left;
+          const currentY = event.clientY - rect.top;
+
+          mouse.x = mouse.oldX = currentX;
+          mouse.y = mouse.oldY = currentY;
+
+          mouse.active = true;
+          cursor.style.left = `${mouse.x}px`;
+          cursor.style.top = `${mouse.y}px`;
+          artboard.classList.add("is-active");
+        }
+
+        function move(event) {
+          if (!mouse.active) enter(event);
+          const rect = canvas.getBoundingClientRect();
+
+          mouse.x = event.clientX - rect.left;
+          mouse.y = event.clientY - rect.top;
+
+          cursor.style.left = `${mouse.x}px`;
+          cursor.style.top = `${mouse.y}px`;
+        }
+
+        function leave() {
+          mouse.active = false;
+          artboard.classList.remove("is-active");
+        }
+
+        canvas.addEventListener("pointerenter", enter);
+        canvas.addEventListener("pointermove", move);
+        canvas.addEventListener("pointerleave", leave);
+        window.addEventListener("pointerdown", unlockSound, { passive: true });
+        window.addEventListener("resize", resize);
+
+        if (templeImg.complete) {
+          resize();
+        } else {
+          resize();
+          templeImg.addEventListener("load", resize);
+        }
+
+        frame();
+      })();
+    </script>
+  </body>
+</html>

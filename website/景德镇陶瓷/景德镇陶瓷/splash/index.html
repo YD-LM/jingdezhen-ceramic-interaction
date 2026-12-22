@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f0e8">
+  <meta name="description" content="瓷色、街巷、器物与夜光组成的一次横向漫游。">
+  <base href="/splash/">
+  <title>游于画外 · 景德镇视觉漫游</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="#start" aria-label="回到开头"><span class="wordmark-symbol">瓷</span><span>游于画外<small>AN ATLAS OF PORCELAIN</small></span></a>
+    <nav class="site-nav" aria-label="浏览位置">
+      <button type="button" data-go="0" aria-label="开头">01</button>
+      <button type="button" data-go="1" aria-label="青花">02</button>
+      <button type="button" data-go="2" aria-label="街巷">03</button>
+      <button type="button" data-go="3" aria-label="器物">04</button>
+      <button type="button" data-go="4" aria-label="夜色">05</button>
+      <button type="button" data-go="5" aria-label="余韵">06</button>
+    </nav>
+    <div class="header-right"><span class="view-label">A VISUAL PROMENADE</span></div>
+  </header>
+
+  <main id="scroll-space">
+    <div class="viewport" id="start">
+      <div class="world">
+        <section class="scene scene--opening" data-scene="0" aria-label="游于画外">
+          <div class="opening-copy">
+            <p class="micro">JINGDEZHEN · 2026</p>
+            <h1>游于<br><em>画外</em><span class="title-dot">。</span></h1>
+            <p class="opening-sub">在瓷色与街巷之间，<br>遇见尚未说完的风景。</p>
+            <div class="opening-index"><span>一场关于观看的漫游</span><i></i><span>向右，慢慢看</span></div>
+            <a class="opening-enter" href="../index.html">进入主展厅 <span>↗</span></a>
+          </div>
+          <div class="opening-art image-plane" data-depth=".13">
+            <img src="0c432fbaf96afa261265d89c5b42b7e5.jpg" alt="蓝色斜带中，瓷窑、村落与落日相映" fetchpriority="high">
+          </div>
+          <div class="opening-note vertical-note">青 花 · 景 德 镇</div>
+          <div class="opening-serial">01 / 06</div>
+        </section>
+
+        <section class="scene scene--blue" data-scene="1" aria-label="青花造景">
+          <div class="blue-rail"></div>
+          <p class="scene-kicker">COLOUR STUDY / 01</p>
+          <h2 class="blue-heading">让蓝<br><em>长出形状</em></h2>
+          <div class="blue-ceramic image-plane" data-depth=".18">
+            <img src="88e86bb9bf6029d3a93bcf5168b93305.jpg" alt="一块蓝白瓷片承载村落、花与云">
+          </div>
+          <div class="blue-vase image-plane" data-depth="-.12">
+            <img src="blue-vase.png" alt="青花花鸟瓷罐">
+            <span>001 / 釉色如水</span>
+          </div>
+          <p class="blue-aside">不是把风景画在器上，<br>是让器物本身成为风景。</p>
+        </section>
+
+        <section class="scene scene--street" data-scene="2" aria-label="街巷记忆">
+          <p class="scene-kicker">A PLACE, TWICE SEEN</p>
+          <div class="street-title"><small>从现实到纸上</small><h2>街巷<br><em>会记得</em></h2></div>
+          <div class="street-photo image-plane" data-depth=".14">
+            <img src="old-town-photo.jpg" alt="景德镇老街实景">
+          </div>
+          <div class="street-sketch image-plane" data-depth="-.1">
+            <img src="old-town-sketch.jpg" alt="老街手绘局部，茶椅与屋檐">
+          </div>
+          <div class="street-caption"><b>一条街的两种时间</b><span>THE SAME STREET, ANOTHER MEMORY</span></div>
+        </section>
+
+        <section class="scene scene--objects" data-scene="3" aria-label="器物之间">
+          <div class="objects-topline"><span>NOTES ON OBJECTS</span><span>形式，比语言更早抵达</span></div>
+          <h2 class="objects-heading">万物<br><em>有灵</em></h2>
+          <div class="object-object object-object--clock image-plane" data-depth="-.08"><img src="clock-vase.jpg" alt="玻璃展柜中的鎏金钟形瓷器"><span>01 / 时间</span></div>
+          <div class="object-object object-object--display image-plane" data-depth=".1"><img src="blue-display.png" alt="陈列的青花盘、杯与瓶"><span>02 / 纹样</span></div>
+          <div class="object-object object-object--duck image-plane" data-depth=".24"><img src="duck-detail.jpg" alt="金色鸭形器物"><span>03 / 生趣</span></div>
+          <div class="object-object object-object--plate image-plane" data-depth="-.13"><img src="porcelain-plate.jpg" alt="蓝白瓷盘手绘图"><span>04 / 回望</span></div>
+          <p class="objects-aside">看得越近，<br>世界越大。</p>
+        </section>
+
+        <section class="scene scene--night" data-scene="4" aria-label="夜色与灯火">
+          <div class="night-photo image-plane" data-depth=".16"><img src="night-street.png" alt="灯火点亮的景德镇老街"></div>
+          <div class="night-shade"></div>
+          <p class="night-kicker">WHEN THE CITY TURNS TO LIGHT</p>
+          <h2 class="night-title">暮色<br>入瓷<span>。</span></h2>
+          <p class="night-aside">白日的笔触收起，<br>街灯替它继续描绘。</p>
+          <div class="night-orchid image-plane" data-depth="-.1"><img src="orchid.png" alt="青蓝色兰草纹样"></div>
+        </section>
+
+        <section class="scene scene--ending" data-scene="5" aria-label="余韵">
+          <p class="scene-kicker">WHAT REMAINS / 06</p>
+          <div class="ending-copy"><h2>碎了，<br><em>仍是山河。</em></h2><p>每一种形状，都值得被重新看见。</p><a class="ending-enter" href="../index.html">进入主站 <span>↗</span></a></div>
+          <div class="ending-art image-plane" data-depth=".1"><img src="porcelain-shards.jpg" alt="青花瓷罐与碎片"></div>
+          <div class="ending-line">END OF THE WALK · BEGINNING OF ANOTHER LOOK</div>
+        </section>
+      </div>
+      <div class="viewport-grain" aria-hidden="true"></div>
+      <div class="progress-shell" aria-hidden="true"><span class="progress-fill"></span></div>
+      <div class="progress-text" aria-hidden="true"><span class="progress-current">01</span><i></i><span>06</span></div>
+      <div class="scroll-hint">SCROLL TO EXPLORE <span>→</span></div>
+    </div>
+  </main>
+  <dialog class="art-dialog" aria-label="细看原画">
+    <button class="dialog-close" type="button" aria-label="关闭原画">×</button>
+    <div class="dialog-inner"><img alt=""><div class="dialog-caption"><span>AN ATLAS OF PORCELAIN</span><strong></strong><small>点击画面外或按 Esc 返回漫游</small></div></div>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>

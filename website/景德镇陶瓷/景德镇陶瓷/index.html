@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="景德镇陶瓷 · 千年瓷都 — 全景式数字展厅" />
+  <title>景德镇陶瓷 · 千年瓷都</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="icon" href="data:," />
+</head>
+<body>
+
+  <!-- 页面导航 -->
+  <nav class="nav" id="nav">
+    <div class="brand">景德镇</div>
+    <ul class="nav-links">
+      <li><a href="#hero">珠帘</a></li>
+      <li><a href="#history">源流</a></li>
+      <li><a href="#famous">名瓷</a></li>
+      <li><a href="#process">工艺</a></li>
+      <li><a href="#studio">拉坯</a></li>
+      <li><a href="#bigscreen">展陈</a></li>
+      <li><a href="#particles">展厅</a></li>
+      <li><a href="#gesture">交互</a></li>
+      <li><a href="#fog">雾影</a></li>
+      <li><a href="#vr">VR</a></li>
+      <li><a href="#ar">AR</a></li>
+      <li><a href="#landmarks">地标</a></li>
+      <li><a href="#reel">胶卷</a></li>
+    </ul>
+  </nav>
+
+  <div class="h-track">
+
+  <!-- 珠帘入口 -->
+  <section class="hero" id="hero">
+    <div class="hero-watercolor" aria-hidden="true"></div>
+    <iframe class="hero-iframe"
+            src="./assets/interactive/景德镇陶瓷珠帘.html"
+            title="景德镇陶瓷珠帘互动"
+            allow="autoplay"
+            loading="eager"></iframe>
+    <div class="hero-overlay"></div>
+  </section>
+
+  <!-- 历史源流 -->
+  <section class="history" id="history">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 01</div>
+      <h2 class="section-title fade-in">千年窑火 · 一城瓷光</h2>
+      <p class="section-subtitle fade-in">景德镇，地处江西省东北部，以瓷而立，因瓷而兴。千年窑火不熄，铸就东方瓷都之名。</p>
+
+      <div class="history-grid">
+        <div class="history-text fade-in">
+          <p>
+            景德镇被誉为"千年瓷都"，拥有两千余年制陶史。北宋景德年间（公元1004年），因烧制御用贡瓷"质厚光润"，真宗皇帝赐名"景德"，自此这座江南小镇与瓷结下不解之缘，窑火岁岁，薪传至今。
+          </p>
+          <p>
+            元明清三朝，景德镇设立御窑厂，成为全国乃至世界陶瓷生产中心。瓷器素有"白如玉、明如镜、薄如纸、声如磬"之美誉，通过海上丝绸之路远销亚欧，深刻影响了世界陶瓷史与全球物质文化版图。
+          </p>
+          <p>
+            时至今日，景德镇依旧保留着完整的制瓷产业链 — 从高岭土开采，到利坯、利釉、窑烧、彩绘，72道工序环环相扣。这里既有延续古法的柴窑松柴，也有现代气窑与文创陶艺；既有坚守传统的老艺人，也有无数怀揣梦想的"景漂"。陶瓷，已成这座城市的血脉与灵魂。
+          </p>
+
+          <div class="history-stats">
+            <div class="stat-card">
+              <div class="stat-num">2000+</div>
+              <div class="stat-label">YEARS · 制瓷历史</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num">72</div>
+              <div class="stat-label">STEPS · 工序道数</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num">1300℃+</div>
+              <div class="stat-label">TEMPERATURE · 烧成温度</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num">4</div>
+              <div class="stat-label">TYPES · 四大名瓷</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-visual fade-in">
+          <div class="placeholder-img has-image" data-placeholder="history-main">
+            <img src="./assets/images/history-main.jpg" alt="景德镇·瓷之诗" loading="lazy" />
+            <div class="ph-icon">◑</div>
+            <div class="ph-text">景德镇历史主图</div>
+            <div class="ph-tip">/assets/images/history-main.jpg</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 四大名瓷 -->
+  <section class="famous" id="famous">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 02</div>
+      <h2 class="section-title fade-in">四大名瓷 · 各臻其妙</h2>
+      <p class="section-subtitle fade-in">青花、粉彩、玲珑、颜色釉 — 四类经典瓷器，承载着景德镇千年技艺的四重美学。</p>
+
+      <div class="famous-puzzle fade-in" aria-label="四大名瓷图文拼图（点击卡片翻面）">
+        <figure class="puzzle-piece" data-name="青花瓷">
+          <div class="flip-card" tabindex="0" role="button" aria-label="青花瓷，点击翻面看实物" aria-pressed="false">
+            <div class="flip-card-inner">
+              <div class="flip-front">
+                <img src="./assets/images/qinghua.jpg" alt="青花瓷" loading="lazy" />
+                <span class="flip-hint">点击翻面 ↻</span>
+              </div>
+              <div class="flip-back">
+                <img src="./assets/images/qinghua-back.jpg" alt="青花玉壶春瓶" loading="lazy" />
+                <span class="flip-back-label">青花玉壶春瓶</span>
+              </div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="puzzle-piece" data-name="颜色釉瓷">
+          <div class="flip-card" tabindex="0" role="button" aria-label="颜色釉瓷，点击翻面看实物" aria-pressed="false">
+            <div class="flip-card-inner">
+              <div class="flip-front">
+                <img src="./assets/images/yansemo.jpg" alt="颜色釉瓷" loading="lazy" />
+                <span class="flip-hint">点击翻面 ↻</span>
+              </div>
+              <div class="flip-back">
+                <img src="./assets/images/yansemo-back.jpg" alt="郎窑红釉汗血宝马雕塑" loading="lazy" />
+                <span class="flip-back-label">郎窑红釉汗血宝马雕塑</span>
+              </div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="puzzle-piece" data-name="粉彩瓷">
+          <div class="flip-card" tabindex="0" role="button" aria-label="粉彩瓷，点击翻面看实物" aria-pressed="false">
+            <div class="flip-card-inner">
+              <div class="flip-front">
+                <img src="./assets/images/fencai.jpg" alt="粉彩瓷" loading="lazy" />
+                <span class="flip-hint">点击翻面 ↻</span>
+              </div>
+              <div class="flip-back">
+                <img src="./assets/images/fencai-back.jpg" alt="粉彩九桃纹天球瓶" loading="lazy" />
+                <span class="flip-back-label">粉彩九桃纹天球瓶</span>
+              </div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="puzzle-piece" data-name="玲珑瓷">
+          <div class="flip-card" tabindex="0" role="button" aria-label="玲珑瓷，点击翻面看实物" aria-pressed="false">
+            <div class="flip-card-inner">
+              <div class="flip-front">
+                <img src="./assets/images/linglong.jpg" alt="玲珑瓷" loading="lazy" />
+                <span class="flip-hint">点击翻面 ↻</span>
+              </div>
+              <div class="flip-back">
+                <img src="./assets/images/linglong-back.jpg" alt="青花玲珑寿字纹瓶" loading="lazy" />
+                <span class="flip-back-label">青花玲珑寿字纹瓶</span>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 制作工艺 -->
+  <section class="process" id="process">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 03</div>
+      <h2 class="section-title fade-in">七十二道工序 · 匠心传承</h2>
+      <p class="section-subtitle fade-in">景德镇制瓷素有"共计一坯之力，过手七十二，方克成器"之说。一件瓷器的诞生，要历淘泥、制坯、装饰、烧造等多个阶段，凡七十二道精细工序，环环相扣、缺一不可。以下择其要者，梳理从一团高岭土到温润瓷器的完整脉络。</p>
+
+      <div class="process-steps fade-in">
+        <div class="process-step">
+          <div class="process-num">01</div>
+          <h4 class="process-name">练泥</h4>
+          <p class="process-desc">取景德镇高岭村所产高岭土与瓷石，经粉碎、淘洗、沉淀、陈腐，再以脚踩或真空练泥机反复揉练，排出泥中气泡、使干湿均匀、韧性充足，方堪拉坯之用。</p>
+        </div>
+        <div class="process-step">
+          <div class="process-num">02</div>
+          <h4 class="process-name">拉坯</h4>
+          <p class="process-desc">将练好的泥团置于飞速旋转的辘轳车中心，匠人以双手蘸水扶泥，凭手感与经验提、收、放，于瞬息之间拉出碗、盘、瓶、尊等器物的基本形态，是成型的第一道关键。</p>
+        </div>
+        <div class="process-step">
+          <div class="process-num">03</div>
+          <h4 class="process-name">利坯</h4>
+          <p class="process-desc">坯体半干后上轱辘车，以特制利刀旋削修整，将粗坯修薄、修匀，使器壁厚薄一致、线条流畅。所谓"薄如纸"的轻灵之妙，多半成于此道工序的功夫。</p>
+        </div>
+        <div class="process-step">
+          <div class="process-num">04</div>
+          <h4 class="process-name">画坯</h4>
+          <p class="process-desc">装饰分釉下、釉上两途。釉下青花以含钴矿料在素坯上直接勾勒皴染，罩透明釉后入窑一次烧成，发色青翠沉稳；釉上彩则待白瓷烧成后再施彩绘、二次低温烘烤。画师运笔如写，决定器物气韵。</p>
+        </div>
+        <div class="process-step">
+          <div class="process-num">05</div>
+          <h4 class="process-name">施釉</h4>
+          <p class="process-desc">依器物大小与形制，分别采用浸釉、浇釉、吹釉、荡釉等法，使坯体均匀披覆一层釉浆。釉之厚薄、清浊，直接关乎成器后的莹润与色泽，最见匠人的分寸拿捏。</p>
+        </div>
+        <div class="process-step">
+          <div class="process-num">06</div>
+          <h4 class="process-name">窑烧</h4>
+          <p class="process-desc">满窑入匣钵，于镇窑（柴窑）或现代气窑中，以 1300℃ 以上的高温、还原焰长时间烧造。火候、气氛、升降温曲线一丝之差便可能前功尽弃——"入窑一色，出窑万彩"，正是此中奥义。</p>
+        </div>
+        <div class="process-step">
+          <div class="process-num">07</div>
+          <h4 class="process-name">彩绘</h4>
+          <p class="process-desc">若为粉彩、五彩等釉上彩，烧成的白瓷需再经画工施彩，入低温彩炉（约 800℃）二次烘烤固色。粉彩以玻璃白打底、层层渲染，色泽柔润华贵，是景德镇彩瓷的代表工艺。</p>
+        </div>
+        <div class="process-step">
+          <div class="process-num">08</div>
+          <h4 class="process-name">检验</h4>
+          <p class="process-desc">出窑后逐件检视：看釉色、听声响、量规整、辨瑕疵，依官窑、民窑及品级分拣。良者入匣包装，随"瓷之路"远销海内海外，将千年窑火带向世界各地。</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 拉坯工坊 -->
+  <section class="studio" id="studio">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 04 · 互动体验</div>
+      <h2 class="section-title fade-in">拉坯工坊 · 亲手成器</h2>
+      <p class="section-subtitle fade-in">一方辘轳、一捧瓷泥，跟随步骤提、收、放，在指尖感受泥与心的对话。完成拉坯后即可入窑烧制，生成专属瓷器与匠师评语。</p>
+
+      <div class="interactive-block fade-in">
+        <div class="interactive-frame-wrap">
+          <span class="interactive-label">POTTERY STUDIO · 拉坯</span>
+          <span class="interactive-hint">🖱️ 拖拽扶泥 · 点击烧制</span>
+          <iframe class="interactive-frame studio-frame"
+                  src="./assets/interactive/ceramic-studio.html"
+                  title="拉坯工坊 · 亲手成器"
+                  loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 大屏展陈 -->
+  <section class="bigscreen" id="bigscreen">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 05 · 沉浸大屏</div>
+      <h2 class="section-title fade-in">大屏展陈 · 影瓷交融</h2>
+      <p class="section-subtitle fade-in">景德镇陶瓷影像巨幕呈现，滚动到此自动播放并听到原声。</p>
+
+      <div class="interactive-block fade-in">
+        <div class="interactive-frame-wrap bigscreen-video-wrap">
+          <span class="interactive-label">BIG-SCREEN · EXHIBITION VIDEO</span>
+          <span class="interactive-hint">▶ 滚动到此自动播放 · 有声音</span>
+          <video class="interactive-frame bigscreen-video"
+                 src="./assets/bigscreen/show.mp4"
+                 controls
+                 loop
+                 playsinline
+                 preload="auto">
+            您的浏览器不支持 HTML5 视频。
+          </video>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 粒子展厅 -->
+  <section class="particles" id="particles">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 06 · 数字展厅</div>
+      <h2 class="section-title fade-in">粒子变形 · 八器巡礼</h2>
+      <p class="section-subtitle fade-in">基于 Three.js 的 8 件陶瓷三维模型轮播展示。点击画面粒子化变形、拖拽旋转、滚轮缩放。</p>
+
+      <div class="interactive-block fade-in">
+        <div class="interactive-frame-wrap">
+          <span class="interactive-label">PARTICLE MORPH · 3D</span>
+          <span class="interactive-hint">点击 / 拖拽 / 数字键 1-8 切换</span>
+          <iframe class="interactive-frame particle-frame"
+                  src="./assets/bigscreen/ply-viewer.html"
+                  title="粒子变形展厅"
+                  loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 手势交互 -->
+  <section class="gesture" id="gesture">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 07 · 体感交互</div>
+      <h2 class="section-title fade-in">手势控制 · 点云演绎</h2>
+      <p class="section-subtitle fade-in">通过摄像头识别手势，操控景德镇陶瓷 3D 点云模型旋转、爆炸、聚散。需授权摄像头权限。</p>
+
+      <div class="interactive-block fade-in">
+        <div class="interactive-frame-wrap">
+          <span class="interactive-label">POINT CLOUD · GESTURE</span>
+          <span class="interactive-hint">需摄像头权限 · 点击启动</span>
+
+          <!-- 启动遮罩：浏览器要求 getUserMedia 必须由用户手势触发 -->
+          <div class="launch-overlay" id="gestureLaunch">
+            <div class="launch-inner">
+              <div class="launch-icon">🤚</div>
+              <div class="launch-title">手势控制 · 点云演绎</div>
+              <p class="launch-desc">
+                通过摄像头识别手势，操控景德镇陶瓷 3D 点云模型的<b>旋转、爆炸与聚散</b>。<br />
+                浏览器规定摄像头必须由<b>手动点击</b>触发，请点击下方按钮启动。
+              </p>
+              <div class="launch-actions">
+                <button class="launch-btn primary" id="btnStartGesture">
+                  ▶ 启动摄像头交互
+                </button>
+                <button class="launch-btn" id="btnOpenGestureWindow">
+                  ↗ 在浏览器新窗口打开
+                </button>
+              </div>
+              <div class="launch-status" id="gestureStatus"></div>
+              <p class="launch-note">
+                首次使用请在弹窗中点击「允许」。MediaPipe 模型需联网加载（约 10–20 秒）。<br />
+                若内置预览窗无法调用摄像头，请改用<b>「新窗口打开」</b>。<br />
+                无摄像头时页面会自动降级为<b>鼠标 / 空格键</b>操控。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 雾中影像 -->
+  <section class="fog" id="fog">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 08 · 沉浸体验</div>
+      <h2 class="section-title fade-in">雾里看瓷 · 指尖现真</h2>
+      <p class="section-subtitle fade-in">WebGL2 玻璃起雾 / 擦拭 / 水滴流动特效。鼠标 / 手指擦拭玻璃，露出青花、粉彩、松鹤延年三幅瓷艺珍藏。</p>
+
+      <div class="interactive-block fade-in">
+        <div class="interactive-frame-wrap">
+          <span class="interactive-label">FOG SCENE · WEBGL2</span>
+          <span class="interactive-hint">👆 鼠标 / 手指擦拭 · 双击全部擦开</span>
+          <iframe class="interactive-frame fog-frame"
+                  src="./assets/interactive/fog-effect.html"
+                  title="玻璃起雾擦拭效果"
+                  loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VR 全景体验 -->
+  <section class="vr" id="vr">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 09 · 全景 VR</div>
+      <h2 class="section-title fade-in">虚拟现实 · 身临瓷境</h2>
+      <p class="section-subtitle fade-in">三处 720° 全景 VR 已接入：御窑博物馆、景德镇陶瓷与陶溪川文创园。点击卡片即在新窗口打开全景，可拖动视角、自由行走，戴上 VR 眼镜同样适用。</p>
+
+      <div class="vr-grid fade-in">
+        <!-- VR 1 · 御窑博物馆 -->
+        <a class="vr-card"
+           href="https://vr.justeasy.cn/view/e1l78884i8r8c621-1788492656.html"
+           target="_blank" rel="noopener"
+           aria-label="在新窗口打开：御窑博物馆 720° 全景">
+          <div class="vr-glow"></div>
+          <div class="vr-tag">VR · 01</div>
+          <div class="vr-icon">🏛️</div>
+          <div class="vr-name">御窑博物馆</div>
+          <div class="vr-desc">红砖拱券 · 明清御窑遗址<br />4 处场景：室外 · 室内展馆</div>
+          <div class="vr-link">进入全景 →</div>
+          <div class="vr-url">vr.justeasy.cn</div>
+        </a>
+
+        <!-- VR 2 · 景德镇陶瓷 -->
+        <a class="vr-card"
+           href="https://vr.justeasy.cn/view/17b8425k2841b975-1784370725.html"
+           target="_blank" rel="noopener"
+           aria-label="在新窗口打开：景德镇陶瓷 720° 全景">
+          <div class="vr-glow"></div>
+          <div class="vr-tag">VR · 02</div>
+          <div class="vr-icon">🏺</div>
+          <div class="vr-name">景德镇陶瓷</div>
+          <div class="vr-desc">瓷都全景漫游 · 720° 沉浸<br />拖动视角 · 自由行走</div>
+          <div class="vr-link">进入全景 →</div>
+          <div class="vr-url">vr.justeasy.cn</div>
+        </a>
+
+        <!-- VR 3 · 陶溪川文创园 -->
+        <a class="vr-card"
+           href="https://vr.justeasy.cn/view/51kv78s8589pg691-1788591251.html"
+           target="_blank" rel="noopener"
+           aria-label="在新窗口打开：陶溪川文创园 720° 全景">
+          <div class="vr-glow"></div>
+          <div class="vr-tag">VR · 03</div>
+          <div class="vr-icon">🎨</div>
+          <div class="vr-name">陶溪川文创园</div>
+          <div class="vr-desc">老瓷厂改造 · 现代文创地标<br />5 处场景：室内市集 · 青花瓷市集</div>
+          <div class="vr-link">进入全景 →</div>
+          <div class="vr-url">vr.justeasy.cn</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- AR 扫码识瓷 -->
+  <section class="ar" id="ar">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 10 · AR 扫码</div>
+      <h2 class="section-title fade-in">AR 扫码 · 瓷间万物</h2>
+      <p class="section-subtitle fade-in">拖动旋转三维瓷器；<b>点击瓷器本体，即显现该器物的 AR 识别图</b>，再点一次收起；点击「压平扫码」，则把瓷器压扁为真正可扫描的二维码 —— 扫码即达。需 WebGL 支持。</p>
+
+      <ul class="ar-tips fade-in" aria-label="AR 操作说明">
+        <li><span class="ar-tips-step">01</span><b>拖动旋转</b>：按住鼠标左键或手指滑动，360° 端详器物。</li>
+        <li><span class="ar-tips-step">02</span><b>点击瓷器 → 显现识别图</b>：在器物本体上点一下，粒子向四周散开，浮出该器物的 AR 识别图，可用手机 AR 对准识别；<b>再点一次瓷器</b>（或点击画面空白处）即收起识别图，粒子回聚成形。</li>
+        <li><span class="ar-tips-step">03</span><b>点击「压平扫码」</b>：瓷器压扁成可扫描的二维码，手机扫码直达对应 AR 场景。</li>
+        <li><span class="ar-tips-step">04</span><b>顶部器物栏切换</b>：陶红 / 瓷碗 / 天球 / 青花在画面<b>顶部</b>一排 —— 先在此选定器物，再点击瓷器本体，即显现<b>该器物</b>对应的 AR 识别图（二维码内容也同步更换）。</li>
+      </ul>
+
+      <div class="interactive-block fade-in">
+        <div class="interactive-frame-wrap">
+          <span class="interactive-label">QR MAGIC · AR SCAN</span>
+          <span class="interactive-hint">🖱️ 拖动旋转 · 点击瓷器显现识别图 · 点击「压平扫码」</span>
+          <iframe class="interactive-frame ar-frame"
+                  src="./assets/qr-magic-tree/index.html?embed=1&model=terracotta-piece&url=https%3A%2F%2Fwww.kivicube.com%2Fscenes%2F60NU6L964WrZ0anPcAmdY7iLEnfbdJBn&season=spring"
+                  title="AR 扫码识瓷 · 陶红立件三维二维码"
+                  loading="lazy"
+                  allow="fullscreen"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 瓷都粒子地标 -->
+  <section class="landmarks" id="landmarks">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 11 · 粒子地标</div>
+      <h2 class="section-title fade-in">瓷都粒子 · 地标重生</h2>
+      <p class="section-subtitle fade-in">九处景德镇地标与馆藏，在粒子的聚散之间重新生长。向下滚动，看陶溪川、御窑博物馆、中国陶瓷博物馆等瓷都记忆由尘埃归位。</p>
+
+      <div class="landmarks-watercolor fade-in" role="button" tabindex="0" aria-label="景德镇水墨地标长卷 · 靠近放大" title="鼠标靠近哪里，就以哪里为中心放大">
+        <img src="./assets/images/watercolor.jpg" alt="景德镇水墨地标长卷" loading="lazy" />
+      </div>
+
+      <!-- 水彩长卷 · 点击放大灯箱 -->
+      <div class="wc-lightbox" id="wcLightbox" aria-hidden="true" role="dialog" aria-label="水墨地标长卷大图">
+        <button class="wc-lightbox-close" id="wcLightboxClose" aria-label="关闭">×</button>
+        <img src="./assets/images/watercolor.jpg" alt="景德镇水墨地标长卷 · 完整大图" />
+      </div>
+
+      <div class="interactive-block fade-in">
+        <div class="interactive-frame-wrap">
+          <span class="interactive-label">JINGDEZHEN IN PARTICLES · WEBGL</span>
+          <iframe class="interactive-frame landmarks-frame"
+                  src="./assets/particle-landmarks/index.html"
+                  title="瓷都粒子 · 地标重生"
+                  loading="eager"
+                  allow="fullscreen"
+                  importance="high"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 景德记忆胶片 -->
+  <section class="reel" id="reel">
+    <div class="container">
+      <div class="section-tag fade-in">CHAPTER · 12 · 影像记忆</div>
+      <h2 class="section-title fade-in">景德记忆 · 胶片图鉴</h2>
+      <p class="section-subtitle fade-in">以胶片质感串联景德镇瓷业的真实影像 —— 拖动可旋转视角，重温陶罐、窑火、青花与匠人指尖的温度。</p>
+
+      <div class="interactive-block fade-in">
+        <div class="interactive-frame-wrap">
+          <span class="interactive-label">JINGDE MEMORY · PHOTO REEL</span>
+          <span class="interactive-hint">🖱️ 拖动旋转 · 滚轮缩放</span>
+          <iframe class="interactive-frame reel-frame"
+                  src="./assets/reel/景德记忆-胶卷.html"
+                  title="景德记忆 · 胶片图鉴"
+                  loading="lazy"
+                  allow="fullscreen"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 青瓷灵狐导览 -->
+  <aside class="agent-stage" id="agentStage" aria-label="青瓷灵狐智能导览">
+    <div class="agent-bubbles" id="agentBubbles" role="log" aria-live="polite" aria-hidden="true"></div>
+
+    <div class="agent-quick" id="agentQuick" role="group" aria-label="快捷问题">
+      <button type="button" data-question="景德镇为什么被称为瓷都？">为什么是瓷都？</button>
+      <button type="button" data-question="青花瓷的制作工艺有哪些？">青花瓷怎么做？</button>
+      <button type="button" data-question="景德镇有哪些值得了解的陶瓷？">有哪些名瓷？</button>
+    </div>
+
+    <button class="agent-fox" id="agentFox" type="button" aria-label="收起或展开对话">
+      <img id="agentFoxImg" src="assets/agent/porcelain_fox_avatar.gif" alt="青瓷灵狐">
+    </button>
+
+    <form class="agent-bar" id="agentBar" autocomplete="off">
+      <input class="agent-input" id="agentInput" type="text" maxlength="2000" placeholder="和青瓷灵狐聊聊景德镇……" aria-label="输入问题">
+      <button class="agent-clear" id="agentClear" type="button" aria-label="清空对话" title="清空对话">⌫</button>
+      <button class="agent-send" id="agentSend" type="submit" aria-label="发送问题" title="发送">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l11 2-11 2z"/></svg>
+      </button>
+    </form>
+  </aside>
+
+  <!-- 页面底部 -->
+  <footer class="footer">
+    <div class="seal">景 德 镇</div>
+    <p>千年瓷都 · 数字展厅</p>
+    <p>JINGDEZHEN · DIGITAL CERAMICS MUSEUM</p>
+    <div class="links">
+      <a href="#hero">珠帘</a>
+      <a href="#history">源流</a>
+      <a href="#famous">名瓷</a>
+      <a href="#process">工艺</a>
+      <a href="#studio">拉坯</a>
+      <a href="#particles">展厅</a>
+      <a href="#gesture">交互</a>
+      <a href="#fog">雾影</a>
+      <a href="#vr">VR</a>
+      <a href="#ar">AR</a>
+      <a href="#landmarks">地标</a>
+      <a href="#reel">胶卷</a>
+    </div>
+    <p style="margin-top: 24px; font-size: 11px; opacity: 0.5;">© 景德镇陶瓷 · 全景式数字介绍网页 · 由原生 HTML + CSS + JS 构建</p>
+  </footer>
+
+  </div>
+
+  <!-- 横向翻页按钮：光标停在 3D/AR 等交互 iframe 上时，点此也能切章 -->
+  <button class="page-nav prev" type="button" aria-label="上一章">‹</button>
+  <button class="page-nav next" type="button" aria-label="下一章">›</button>
+
+  <!-- 页面脚本 -->
+  <script src="./js/main.js"></script>
+</body>
+</html>

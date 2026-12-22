@@ -1,0 +1,1594 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>玻璃起雾/擦拭/水滴流动 WebGL 特效</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #0a1626;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+          "Microsoft YaHei", sans-serif;
+      }
+      #fog-canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      .hint {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 10;
+        padding: 14px 26px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 15px;
+        letter-spacing: 2px;
+        pointer-events: none;
+        user-select: none;
+        opacity: 0;
+        transition: opacity 0.8s ease;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 6px 30px rgba(0, 0, 0, 0.35);
+      }
+      .hint .ico {
+        display: inline-block;
+        margin-right: 8px;
+        transform: translateY(1px);
+      }
+      .hint.show {
+        opacity: 1;
+        animation: hintPulse 2.4s ease-in-out infinite;
+      }
+      .hint.hide {
+        opacity: 0;
+      }
+      @keyframes hintPulse {
+        0%,
+        100% {
+          transform: translate(-50%, -50%) scale(1);
+        }
+        50% {
+          transform: translate(-50%, -50%) scale(1.04);
+        }
+      }
+      .fatal {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 20;
+        max-width: 80vw;
+        padding: 20px 28px;
+        border-radius: 14px;
+        background: rgba(120, 20, 20, 0.82);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        color: #fff;
+        font-size: 16px;
+        line-height: 1.6;
+        text-align: center;
+        pointer-events: none;
+        user-select: none;
+        display: none;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      }
+      .fatal.show {
+        display: block;
+      }
+      .fatal small {
+        display: block;
+        margin-top: 8px;
+        font-size: 13px;
+        opacity: 0.85;
+        line-height: 1.5;
+      }
+      .badge {
+        position: absolute;
+        bottom: 22px;
+        right: 22px;
+        z-index: 10;
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 12px;
+        letter-spacing: 1px;
+        pointer-events: none;
+        user-select: none;
+      }
+      .dots {
+        position: absolute;
+        bottom: 28px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        display: flex;
+        gap: 10px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        pointer-events: auto;
+      }
+      .dots span {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.35);
+        cursor: pointer;
+        transition: background 0.25s ease, transform 0.25s ease;
+      }
+      .dots span:hover {
+        background: rgba(255, 255, 255, 0.6);
+        transform: scale(1.15);
+      }
+      .dots span.on {
+        background: #fff;
+        transform: scale(1.25);
+        box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="fog-canvas"></canvas>
+    <div id="hint" class="hint">
+      <span class="ico">👆</span>鼠标 / 手指 在玻璃上擦拭 露出画面
+    </div>
+    <div class="badge">双击空白区域 一键全部擦开</div>
+    <div id="dots" class="dots"></div>
+    <div id="fatal" class="fatal"></div>
+
+    <script>
+      // ==========================================
+      // 1. 背景图片配置 (这里使用 Canvas 动态生成的占位图)
+      // 如果需要替换为你自己的图片，直接填写图片 URL 路径即可：
+      // const HOME_IMAGES = ["/path/to/img1.jpg", "/path/to/img2.jpg"];
+      // ==========================================
+      function createPlaceholderImage(text, bgColor, textColor) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1920;
+        canvas.height = 1080;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = textColor;
+        ctx.font = "bold 80px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+        // 添加一些网格图案增加视觉丰富度，更好地展示水珠折射效果
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+        ctx.lineWidth = 4;
+        for (let i = 0; i < canvas.width; i += 100) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i, canvas.height);
+          ctx.stroke();
+        }
+        for (let j = 0; j < canvas.height; j += 100) {
+          ctx.beginPath();
+          ctx.moveTo(0, j);
+          ctx.lineTo(canvas.width, j);
+          ctx.stroke();
+        }
+        return canvas.toDataURL();
+      }
+
+      // 直接使用本地三张瓷图（与 fog-effect.html 同目录），不依赖外部脚本，
+      // 避免 BG_IMAGE_DATAURLS 数据异常导致画面空白。
+      // 顺序一一对应：0=瓷碗展柜, 1=粉彩圆盘, 2=松鹤延年。
+      const BG_LIST = ["./porcelain.jpg", "./plate.jpg", "./crane.jpg"];
+
+      const HOME_IMAGES = BG_LIST;
+
+      // 底部指示点（按 HOME_IMAGES 数量自动生成）
+      const dotsBox = document.getElementById("dots");
+      HOME_IMAGES.forEach((_, i) => {
+        const d = document.createElement("span");
+        d.dataset.i = String(i);
+        d.title = ["瓷碗展柜", "粉彩圆盘", "松鹤延年"][i] || `图 ${i + 1}`;
+        // 用 window 上的钩子，等 initFogScene 跑完后才真正生效
+        d.addEventListener("click", () => {
+          if (typeof window.__goToFogSlide === "function") {
+            window.__goToFogSlide(i);
+          }
+        });
+        dotsBox.appendChild(d);
+      });
+      function updateDots(active) {
+        if (!dotsBox) return;
+        dotsBox
+          .querySelectorAll("span")
+          .forEach((el, i) => el.classList.toggle("on", i === active));
+      }
+      updateDots(0);
+
+      // ==========================================
+      // 2. 默认起雾物理/视觉参数配置
+      // ==========================================
+      const DEFAULT_CONFIG = {
+        fogDensity: 0.22,
+        fogBlur: 0.82,
+        beadSize: 0.16,
+        beadDensity: 1.1,
+        beadRefract: 0.62,
+        fogWarm: 0.08,
+        brushSize: 85,
+        brushSoft: 0.32,
+        edgeWater: 0.12,
+        refogDelay: 2.5,
+        refogTime: 12,
+        refogPatch: 0.25,
+        dropSpawn: 0.4,
+        ambient: 0.28,
+        dropSize: 0.85,
+        dropShine: 0.7,
+        gravity: 0.6,
+        wobble: 0.28,
+        stickiness: 0.5,
+        trailWidth: 0.78,
+        trailClear: 0.75,
+        // 背景图缩放模式：'contain' 完整显示（默认），'cover' 填满画布（部分裁切）
+        imgFit: "contain",
+        // 切图间隔（毫秒）。HOME_IMAGES 只有 1 张时会被自动拉长到 9e9
+        slideInterval: 9000,
+      };
+
+      const SOFTWARE_RENDERER_REGEX = /swiftshader|swangle|software|llvmpipe/i;
+      const SCALE_TIERS = [1, 0.85, 0.72, 0.6, 0.5];
+
+      // ==========================================
+      // 3. GLSL 着色器源码 (GLSL 300 es)
+      // ==========================================
+      const vsQuad = `#version 300 es
+layout(location=0) in vec2 aPos; out vec2 vUv;
+void main(){ vUv = aPos*0.5+0.5; gl_Position = vec4(aPos,0.,1.); }`;
+
+      const fsState = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uPrev;
+uniform float uDt, uTime, uRefogRate, uDryRate, uPatch, uDelayK;
+float h21(vec2 p){ p=fract(p*vec2(234.34,435.345)); p+=dot(p,p+34.23); return fract(p.x*p.y); }
+float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ return vnoise(p)*.6 + vnoise(p*2.3+7.7)*.3 + vnoise(p*5.1+3.1)*.1; }
+void main(){
+  vec4 s = texture(uPrev, vUv);
+  float ptch = mix(1.0, 0.25 + 1.5*fbm(vUv*4.0 + uTime*0.015), uPatch);
+  float wetGate = 1.0 - uDelayK * smoothstep(0.05, 0.6, s.g);
+  float c = s.r - uRefogRate * ptch * wetGate * uDt;
+  float w = s.g - uDryRate * uDt;
+  o = vec4(max(c, 0.0), max(w, 0.0), 0.0, 1.0);
+}`;
+
+      const vsBrush = `#version 300 es
+layout(location=0) in vec2 aQuad;
+layout(location=1) in vec4 aPosR;
+layout(location=2) in vec2 aVal;
+uniform vec2 uCanvas;
+out vec2 vP; out float vSoft; out vec2 vVal;
+void main(){
+  vP = aQuad; vSoft = aPosR.w; vVal = aVal;
+  vec2 px = aPosR.xy + aQuad * aPosR.z;
+  vec2 clip = vec2(px.x/uCanvas.x*2.-1., 1.-px.y/uCanvas.y*2.);
+  gl_Position = vec4(clip, 0., 1.);
+}`;
+
+      const fsBrush = `#version 300 es
+precision highp float;
+in vec2 vP; in float vSoft; in vec2 vVal; out vec4 o;
+void main(){
+  float d = length(vP);
+  float t = 1.0 - smoothstep(1.0 - max(vSoft,0.03), 1.0, d);
+  o = vec4(vVal.x*t, vVal.y*t, 0., 1.);
+}`;
+
+      const vsDropMap = `#version 300 es
+layout(location=0) in vec2 aQuad;
+layout(location=1) in vec4 aPosR;
+layout(location=2) in float aA;
+uniform vec2 uCanvas;
+out vec2 vP; out float vA;
+void main(){
+  vP = aQuad; vA = aA;
+  vec2 px = aPosR.xy + aQuad * aPosR.z * vec2(1.0, aPosR.w);
+  vec2 clip = vec2(px.x/uCanvas.x*2.-1., 1.-px.y/uCanvas.y*2.);
+  gl_Position = vec4(clip, 0., 1.);
+}`;
+
+      const fsDropMap = `#version 300 es
+precision highp float;
+in vec2 vP; in float vA; out vec4 o;
+void main(){
+  float d2 = dot(vP,vP);
+  float h = sqrt(max(1.0-d2, 0.0)) * vA;
+  o = vec4(h, 0., 0., 1.);
+}`;
+
+      const fsMainPass = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uImgA, uImgB, uState, uDrops;
+uniform vec4 uXfA, uXfB;
+uniform float uFade, uTime;
+uniform vec2 uRes, uSimTexel;
+uniform float uFogDensity, uFogBlur, uBeadScale, uBeadDensity, uBeadRefract, uWarm;
+uniform float uEdgeWater, uIntro, uDropShine;
+
+vec2 imgUv(vec2 s, vec4 xf){ return (s-0.5)*xf.xy + 0.5 + xf.zw; }
+vec3 bgAt(vec2 s, float lod){
+  vec3 a = textureLod(uImgA, imgUv(s,uXfA), lod).rgb;
+  vec3 b = textureLod(uImgB, imgUv(s,uXfB), lod).rgb;
+  return mix(a, b, uFade);
+}
+float h21(vec2 p){ p=fract(p*vec2(234.34,435.345)); p+=dot(p,p+34.23); return fract(p.x*p.y); }
+vec2 h22(vec2 p){ float n=h21(p); return vec2(n, h21(p+n+17.1)); }
+
+vec4 beads(vec2 guv, float scale, float density, float rBase, float rVar, float t){
+  vec2 g = guv*scale;
+  vec2 id = floor(g), f = fract(g);
+  vec4 best = vec4(0.0);
+  for (int y=-1; y<=1; y++) for (int x=-1; x<=1; x++){
+    vec2 off = vec2(float(x), float(y));
+    vec2 cid = id + off;
+    vec2 rnd = h22(cid);
+    if (h21(cid+3.7) > density) continue;
+    float r = rBase + rVar*rnd.y*rnd.y;
+    r *= 0.94 + 0.06*sin(t*0.22 + rnd.x*6.283);
+    vec2 c = off + 0.5 + (rnd - 0.5)*0.72;
+    vec2 d = f - c;
+    float dist = length(d);
+    if (dist < r){
+      float h = sqrt(max(1.0 - (dist*dist)/(r*r), 0.0));
+      if (h > best.x){
+        vec2 n = (dist>1e-4 ? d/dist : vec2(0.0)) * (1.0-h);
+        float spec = pow(max(1.0 - length(d/r - vec2(-0.30,0.38)), 0.0), 3.5);
+        best = vec4(h, n, spec);
+      }
+    }
+  }
+  return best;
+}
+
+vec3 beadShade(vec4 O, vec2 suv, vec3 base, vec3 milkCol, float lodv, float refK, float darkK, float glintK, float refr){
+  if (O.x <= 0.0) return base;
+  float mk = smoothstep(0.10, 0.55, O.x);
+  vec3 bc = bgAt(suv - O.yz*refr*refK, lodv);
+  bc = mix(bc, milkCol, 0.18) * darkK;
+  bc *= 1.0 - smoothstep(0.26,0.05,O.x)*0.14;
+  bc += pow(O.w,4.0) * (0.22 + refr*glintK);
+  return mix(base, bc, mk*0.9);
+}
+
+void main(){
+  vec2 suv = vUv;
+  float aspect = uRes.x/uRes.y;
+  vec2 guv = vec2(suv.x*aspect, suv.y);
+
+  vec4 st = texture(uState, suv);
+  float clarity = clamp(st.r, 0.0, 1.0);
+  float wet = clamp(st.g, 0.0, 1.0);
+
+  vec3 sharp = bgAt(suv, 0.0);
+
+  float lod = 2.0 + uFogBlur*3.5;
+  float rad = (0.006 + uFogBlur*0.02);
+  vec3 frost = vec3(0.0);
+  frost += bgAt(suv + vec2( 0.000, 0.000)*rad, lod);
+  frost += bgAt(suv + vec2( 0.840, 0.320)*rad, lod);
+  frost += bgAt(suv + vec2(-0.700, 0.590)*rad, lod);
+  frost += bgAt(suv + vec2( 0.230,-0.880)*rad, lod);
+  frost += bgAt(suv + vec2(-0.520,-0.560)*rad, lod);
+  frost += bgAt(suv + vec2( 0.410, 0.830)*rad, lod);
+  frost /= 6.0;
+  vec3 milkCol = mix(vec3(0.885,0.905,0.925), vec3(0.93,0.905,0.875), clamp(uWarm,0.,1.)*0.7)
+               - clamp(-uWarm,0.,1.)*vec3(0.035,0.02,-0.012);
+  float density = uFogDensity * uIntro;
+  density *= 1.0 - wet*0.45;
+  vec3 frostDesat = mix(frost, vec3(dot(frost, vec3(0.299,0.587,0.114))), 0.42);
+  vec3 fogBase = mix(frostDesat, milkCol, density*0.88);
+  fogBase += density*0.05;
+
+  float cells = mix(110.0, 30.0, uBeadScale);
+  float refr = uBeadRefract;
+  vec4 O1 = beads(guv+3.17, cells*2.2,  min(uBeadDensity*1.5,0.98), 0.12, 0.20, uTime*0.9);
+  vec4 O2 = beads(guv,      cells*1.15, uBeadDensity,               0.13, 0.24, uTime);
+  vec4 O3 = beads(guv+9.71, cells*0.52, uBeadDensity*0.55,          0.15, 0.26, uTime*0.7);
+  vec3 fogged = fogBase;
+  fogged = beadShade(O1, suv, fogged, milkCol, 2.0, 0.006, 0.945, 0.7, refr);
+  fogged = beadShade(O2, suv, fogged, milkCol, 1.4, 0.010, 0.915, 0.9, refr);
+  fogged = beadShade(O3, suv, fogged, milkCol, 0.8, 0.016, 0.885, 1.1, refr);
+
+  float reveal = smoothstep(0.12, 0.62, clarity);
+  vec3 col = mix(fogged, sharp, reveal);
+
+  float cl = texture(uState, suv - vec2(uSimTexel.x*2.0, 0.0)).r;
+  float cr = texture(uState, suv + vec2(uSimTexel.x*2.0, 0.0)).r;
+  float cd = texture(uState, suv - vec2(0.0, uSimTexel.y*2.0)).r;
+  float cu = texture(uState, suv + vec2(0.0, uSimTexel.y*2.0)).r;
+  vec2 gradC = vec2(cr-cl, cu-cd);
+  float edge = clamp(length(gradC)*4.2, 0.0, 1.0) * (1.0 - reveal) * smoothstep(0.02,0.2,clarity);
+  vec2 en = (length(gradC)>1e-4) ? normalize(gradC) : vec2(0.0);
+  vec3 edgeCol = bgAt(suv + en*0.012, 1.2) * 0.72;
+  col = mix(col, edgeCol, edge * uEdgeWater);
+
+  float hC = texture(uDrops, suv).r;
+  if (hC > 0.003){
+    float hL = texture(uDrops, suv - vec2(uSimTexel.x, 0.0)).r;
+    float hR = texture(uDrops, suv + vec2(uSimTexel.x, 0.0)).r;
+    float hD = texture(uDrops, suv - vec2(0.0, uSimTexel.y)).r;
+    float hU = texture(uDrops, suv + vec2(0.0, uSimTexel.y)).r;
+    vec2 dn = vec2(hR-hL, hU-hD);
+    float shine = uDropShine;
+    vec3 dropCol = bgAt(suv + dn*(0.10+shine*0.25) + vec2(0.0, hC*0.02), 0.0);
+    dropCol = (dropCol - 0.5)*(1.0 + shine*0.28) + 0.5;
+    dropCol *= 0.96 - shine*0.17;
+    vec3 n3 = normalize(vec3(-dn*4.0, 0.42));
+    float g1 = pow(max(dot(n3, normalize(vec3(0.30,0.62,0.55))), 0.0), 48.0);
+    float g2 = pow(max(dot(n3, normalize(vec3(-0.45,-0.25,0.75))), 0.0), 26.0);
+    float crescent = smoothstep(0.30,0.06,hC) * clamp(dn.y*10.0, 0.0, 1.0);
+    dropCol += (g1*1.5 + g2*0.35 + crescent*0.55) * (0.25 + shine*1.05);
+    float eb = smoothstep(0.015,0.06,hC)*(1.0-smoothstep(0.06,0.22,hC));
+    dropCol *= 1.0 - eb*(0.16+shine*0.10);
+    float m = smoothstep(0.015, 0.055, hC);
+    col = mix(col, dropCol, m);
+
+    float hBelow = texture(uDrops, suv - vec2(0.0, uSimTexel.y*2.5)).r;
+    col *= 1.0 - smoothstep(0.05,0.5,hBelow)*(1.0-m)*0.10;
+  }
+
+  vec2 vc = suv - 0.5;
+  col *= 1.0 - dot(vc,vc)*0.22;
+  o = vec4(col, 1.0);
+}`;
+
+      // ==========================================
+      // 4. 初始化 WebGL2 核心渲染引擎
+      // ==========================================
+      function initFogScene(canvas) {
+        const gl = canvas.getContext("webgl2", {
+          antialias: false,
+          alpha: false,
+          preserveDrawingBuffer: false,
+          powerPreference: "high-performance",
+        });
+
+        if (!gl) {
+          console.error("WebGL2 不支持！");
+          return null;
+        }
+
+        // 检测软件渲染模式（性能保护）
+        // 内置预览 / 部分环境会回退到 SwiftShader 等软件渲染器。
+        // 此处不再“关闭引擎”，而是降低模拟分辨率，保证画面可见可用。
+        const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+        const rendererStr = debugInfo
+          ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+          : gl.getParameter(gl.RENDERER);
+        let SOFTWARE_SCALE_INDEX = 0;
+        if (
+          typeof rendererStr === "string" &&
+          SOFTWARE_RENDERER_REGEX.test(rendererStr)
+        ) {
+          console.info(
+            `[FogScene] 检测到软件渲染器 (${rendererStr}) — 已降级分辨率以保证可用`,
+          );
+          SOFTWARE_SCALE_INDEX = 3;
+        }
+
+        const hasFloatBuffer = !!(
+          gl.getExtension("EXT_color_buffer_float") ||
+          gl.getExtension("EXT_color_buffer_half_float")
+        );
+
+        let config = { ...DEFAULT_CONFIG };
+
+        function createShader(type, source) {
+          const shader = gl.createShader(type);
+          gl.shaderSource(shader, source);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            console.error(gl.getShaderInfoLog(shader), source);
+            throw new Error("着色器编译失败");
+          }
+          return shader;
+        }
+
+        function createProgram(vsSrc, fsSrc) {
+          const program = gl.createProgram();
+          gl.attachShader(program, createShader(gl.VERTEX_SHADER, vsSrc));
+          gl.attachShader(program, createShader(gl.FRAGMENT_SHADER, fsSrc));
+          gl.linkProgram(program);
+          if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            console.error(gl.getProgramInfoLog(program));
+            throw new Error("程序链接失败");
+          }
+          return program;
+        }
+
+        // 全屏三角形顶点数据
+        const quadVao = gl.createVertexArray();
+        gl.bindVertexArray(quadVao);
+        const quadBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          new Float32Array([-1, -1, 3, -1, -1, 3]),
+          gl.STATIC_DRAW,
+        );
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.bindVertexArray(null);
+
+        // 编译各渲染阶段 Program
+        const progState = createProgram(vsQuad, fsState);
+        const progBrush = createProgram(vsBrush, fsBrush);
+        const progDropMap = createProgram(vsDropMap, fsDropMap);
+        const progMainPass = createProgram(vsQuad, fsMainPass);
+
+        let canvasW = 0,
+          canvasH = 0;
+        let simW = 0,
+          simH = 0;
+        let dpr = 1,
+          currentScale = SCALE_TIERS[SOFTWARE_SCALE_INDEX],
+          scaleIndex = SOFTWARE_SCALE_INDEX;
+        let fboState = [null, null],
+          activeStateIdx = 0;
+        let fboDrops = null;
+
+        let simCols = 0,
+          simRows = 0;
+        let gridN = new Float32Array(0),
+          gridZ = new Float32Array(0),
+          gridX = new Float32Array(0);
+        let globalTime = 0;
+
+        function createFBO(w, h, isPure8Bit) {
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          const format = hasFloatBuffer && !isPure8Bit ? gl.RGBA16F : gl.RGBA8;
+          gl.texStorage2D(gl.TEXTURE_2D, 1, format, w, h);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+          const fbo = gl.createFramebuffer();
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+          gl.framebufferTexture2D(
+            gl.FRAMEBUFFER,
+            gl.COLOR_ATTACHMENT0,
+            gl.TEXTURE_2D,
+            tex,
+            0,
+          );
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+          return { f: fbo, t: tex };
+        }
+
+        function resizeCanvas() {
+          dpr = Math.min(window.devicePixelRatio || 1, 1.75) * currentScale;
+          const w = Math.round(canvas.clientWidth * dpr);
+          const h = Math.round(canvas.clientHeight * dpr);
+
+          if (w !== canvasW || h !== canvasH) {
+            canvasW = w;
+            canvasH = h;
+            canvas.width = canvasW;
+            canvas.height = canvasH;
+
+            simW = Math.max(2, Math.round(0.5 * canvasW));
+            simH = Math.max(2, Math.round(0.5 * canvasH));
+
+            [fboState[0], fboState[1], fboDrops].forEach((item) => {
+              if (item) {
+                gl.deleteFramebuffer(item.f);
+                gl.deleteTexture(item.t);
+              }
+            });
+
+            fboState[0] = createFBO(simW, simH);
+            fboState[1] = createFBO(simW, simH);
+            fboDrops = createFBO(simW, simH);
+
+            simCols = Math.max(4, Math.round(simW / 4));
+            simRows = Math.max(4, Math.round(simH / 4));
+            gridN = new Float32Array(simCols * simRows);
+            gridZ = new Float32Array(simCols * simRows);
+            gridX = new Float32Array(simCols * simRows);
+
+            [0, 1].forEach((idx) => {
+              gl.bindFramebuffer(gl.FRAMEBUFFER, fboState[idx].f);
+              gl.clearColor(0, 0, 0, 1);
+              gl.clear(gl.COLOR_BUFFER_BIT);
+            });
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          }
+        }
+
+        // 把雾气状态缓冲重置为"完全起雾"。切换图片时调用，
+        // 让每一张新图都重新需要被擦开（而不是沿用上一张的擦痕）。
+        function resetFogState() {
+          if (!fboState[0] || !fboState[1]) return;
+          [0, 1].forEach((idx) => {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fboState[idx].f);
+            gl.clearColor(0, 0, 0, 1);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+          });
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        }
+
+        // 统一的"开始切换转场"入口：设置目标图 + 进度归零 + 重新起雾。
+        function startSlideTransition(targetIdx) {
+          const n = HOME_IMAGES.length;
+          nextBgIdx = ((targetIdx % n) + n) % n;
+          slideProgress = 0;
+          lastSlideTime = performance.now();
+          resetFogState();
+        }
+
+        // 实例化绘图 VAO / Buffer 结构
+        const sharedInstBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, sharedInstBuffer);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          new Float32Array([-1, -1, 1, -1, -1, 1, 1, -1, 1, 1, -1, 1]),
+          gl.STATIC_DRAW,
+        );
+
+        function createInstancedVAO() {
+          const vao = gl.createVertexArray();
+          gl.bindVertexArray(vao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, sharedInstBuffer);
+          gl.enableVertexAttribArray(0);
+          gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+          const instanceBuf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, 32768, gl.DYNAMIC_DRAW);
+          gl.enableVertexAttribArray(1);
+          gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 0);
+          gl.vertexAttribDivisor(1, 1);
+          gl.enableVertexAttribArray(2);
+          gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16);
+          gl.vertexAttribDivisor(2, 1);
+          gl.bindVertexArray(null);
+
+          return { vao, ib: instanceBuf };
+        }
+
+        const vaoBrush = createInstancedVAO();
+        const vaoDrops = createInstancedVAO();
+        const brushData = new Float32Array(8192);
+        const dropsData = new Float32Array(8192);
+        let brushBatchCount = 0;
+
+        function addWipePoint(x, y, radius, soft, valX, valY) {
+          if (brushBatchCount >= 1024) return;
+
+          (function (px, py, r, vX, vY) {
+            if (canvasW === 0 || canvasH === 0 || gridN.length === 0) return;
+            const gx = (px / canvasW) * simCols;
+            const gy = (1 - py / canvasH) * simRows;
+            const gr = (r / canvasW) * simCols;
+
+            const minX = Math.max(0, Math.floor(gx - gr));
+            const maxX = Math.min(simCols - 1, Math.ceil(gx + gr));
+            const minY = Math.max(0, Math.floor(gy - gr));
+            const maxY = Math.min(simRows - 1, Math.ceil(gy + gr));
+
+            const rSq = gr * gr;
+            const refogTimeInv = 1 / Math.max(config.refogTime, 1);
+            const refogDelayInv = 1 / Math.max(config.refogDelay, 0.15);
+
+            for (let row = minY; row <= maxY; row++) {
+              const rowOffset = row * simCols;
+              const dy = row + 0.5 - gy;
+              for (let col = minX; col <= maxX; col++) {
+                const dx = col + 0.5 - gx;
+                if (dx * dx + dy * dy > rSq) continue;
+                const idx = rowOffset + col;
+                const dt = globalTime - gridN[idx];
+                gridZ[idx] = Math.max(gridZ[idx] - dt * refogTimeInv, 0, vX);
+                gridX[idx] = Math.max(gridX[idx] - dt * refogDelayInv, 0, vY);
+                gridN[idx] = globalTime;
+              }
+            }
+          })(x, y, radius, valX, valY);
+
+          const offset = 8 * brushBatchCount;
+          brushData[offset] = x;
+          brushData[offset + 1] = y;
+          brushData[offset + 2] = radius;
+          brushData[offset + 3] = soft;
+          brushData[offset + 4] = valX;
+          brushData[offset + 5] = valY;
+          brushData[offset + 6] = 0;
+          brushData[offset + 7] = 0;
+          brushBatchCount++;
+        }
+
+        // 背景图片纹理管理
+        const bgTextures = [];
+        const bgDimensions = [];
+
+        // 1x1 占位纹理：图片加载失败时兜底，保证 bindTexture 永远拿得到合法纹理，
+        // 不会因为绑到 undefined 而出现未定义行为。
+        function createPlaceholderTexture() {
+          const t = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, t);
+          gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA,
+            1,
+            1,
+            0,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            new Uint8Array([24, 24, 28, 255]),
+          );
+          gl.texParameteri(
+            gl.TEXTURE_2D,
+            gl.TEXTURE_MIN_FILTER,
+            gl.LINEAR_MIPMAP_LINEAR,
+          );
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          return t;
+        }
+        HOME_IMAGES.forEach((_, i) => {
+          bgTextures[i] = createPlaceholderTexture();
+          bgDimensions[i] = { w: 1, h: 1 };
+        });
+
+        // 初始：active=0 显示第一张；初始 next=0 + slideProgress=1 表示"无转场 in-flight"。
+        // 一定要让 nextBgIdx = activeBgIdx，否则首帧立刻被判定转场结束 → 画面跳到 index 1。
+        let activeBgIdx = 0,
+          nextBgIdx = 0,
+          slideProgress = 1;
+        let lastSlideTime = performance.now();
+        let loadedImageCount = 0;
+
+        function getImgXf(imgIdx, time) {
+          const dim = bgDimensions[imgIdx];
+          if (!dim) return [1, 1, 0, 0];
+          // contain：保证图片完整显示（canvas 外用 CLAMP_TO_EDGE 拉边缘色填充 letterbox）
+          // cover：填满画布，超出部分裁切（默认的旧行为）
+          // 默认 contain，匹配本次需求"上下放全"
+          const fitMode = (config.imgFit || "contain").toLowerCase();
+          const fitMax = fitMode === "cover"; // cover = max, contain/其它 = min
+          const coverScale = fitMax
+            ? Math.max(canvasW / dim.w, canvasH / dim.h)
+            : Math.min(canvasW / dim.w, canvasH / dim.h);
+          let sx = canvasW / (dim.w * coverScale);
+          let sy = canvasH / (dim.h * coverScale);
+          const kenBurnsScale =
+            1 + 0.045 * (0.5 + 0.5 * Math.sin(0.05 * time + 2.1 * imgIdx));
+          const offsetX = 0.01 * Math.sin(0.031 * time + 1.7 * imgIdx);
+          const offsetY = 0.008 * Math.cos(0.026 * time + 2.9 * imgIdx);
+          return [sx / kenBurnsScale, sy / kenBurnsScale, offsetX, offsetY];
+        }
+
+        // 失败时给出可见提示，避免"静默黑屏"——之前没有 onerror，
+        // 图片一加载失败 loadedImageCount 就永远不增加，renderLoop 直接 return。
+        let imageLoadFailed = 0;
+        function showFatal(msg) {
+          const el = document.getElementById("fatal");
+          if (!el) return;
+          el.innerHTML = msg;
+          el.classList.add("show");
+        }
+
+        HOME_IMAGES.forEach((src, idx) => {
+          const img = new Image();
+          img.onload = () => {
+            // 极端情况下（图片解码出 0 尺寸）也要视为可用，避免卡在等待
+            if (!img.naturalWidth || !img.naturalHeight) {
+              imageLoadFailed++;
+              showFatal(
+                "⚠️ 背景图尺寸异常<br /><small>naturalWidth/Height 为 0，图片可能已损坏</small>",
+              );
+              return;
+            }
+            const tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+            gl.texImage2D(
+              gl.TEXTURE_2D,
+              0,
+              gl.RGBA,
+              gl.RGBA,
+              gl.UNSIGNED_BYTE,
+              img,
+            );
+            gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(
+              gl.TEXTURE_2D,
+              gl.TEXTURE_MIN_FILTER,
+              gl.LINEAR_MIPMAP_LINEAR,
+            );
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(
+              gl.TEXTURE_2D,
+              gl.TEXTURE_WRAP_S,
+              gl.CLAMP_TO_EDGE,
+            );
+            gl.texParameteri(
+              gl.TEXTURE_2D,
+              gl.TEXTURE_WRAP_T,
+              gl.CLAMP_TO_EDGE,
+            );
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+
+            bgTextures[idx] = tex;
+            bgDimensions[idx] = { w: img.naturalWidth, h: img.naturalHeight };
+            loadedImageCount++;
+          };
+          img.onerror = () => {
+            imageLoadFailed++;
+            loadedImageCount++; // 放行 renderLoop，否则会一直黑屏空转
+            const isFileProto = location.protocol === "file:";
+            showFatal(
+              "⚠️ 背景图加载失败" +
+                (isFileProto
+                  ? "<br /><small>当前是 file:// 协议，且 bg-image.js 未生效。请确认它和 index.html 在同一目录。</small>"
+                  : "<br /><small>请确认图片路径是否正确，或改用 http 服务访问。</small>"),
+            );
+          };
+          img.src = src;
+        });
+
+        // 兜底：3 秒后若一张都没加载出来，给出明确提示而不是干等
+        setTimeout(() => {
+          if (loadedImageCount === 0) {
+            showFatal(
+              "⚠️ 背景图始终未加载<br /><small>请检查 porcelain.jpg / plate.jpg / crane.jpg 是否与 fog-effect.html 位于同一目录</small>",
+            );
+          }
+        }, 3000);
+
+        // 物理水滴列表
+        const waterDrops = [];
+        let lastSpawnCheckTime = 0,
+          ambientTimer = 0,
+          lastPointerPos = null;
+
+        function executeBrushWipe(x, y) {
+          const radius = config.brushSize * dpr;
+          const soft = config.brushSoft;
+
+          // 清除路径上的存量大水滴
+          (function (x1, y1, x2, y2, radiusThreshold) {
+            const dx = x2 - x1,
+              dy = y2 - y1;
+            const lenSq = dx * dx + dy * dy;
+            for (let i = waterDrops.length - 1; i >= 0; i--) {
+              const drop = waterDrops[i];
+              const u =
+                lenSq > 0
+                  ? Math.max(
+                      0,
+                      Math.min(
+                        1,
+                        ((drop.x - x1) * dx + (drop.y - y1) * dy) / lenSq,
+                      ),
+                    )
+                  : 0;
+              const projX = x1 + dx * u - drop.x;
+              const projY = y1 + dy * u - drop.y;
+              const limit = radiusThreshold + drop.r;
+              if (projX * projX + projY * projY < limit * limit) {
+                waterDrops.splice(i, 1);
+              }
+            }
+          })(
+            lastPointerPos ? lastPointerPos.x : x,
+            lastPointerPos ? lastPointerPos.y : y,
+            x,
+            y,
+            0.92 * radius,
+          );
+
+          if (lastPointerPos) {
+            const dist = Math.hypot(x - lastPointerPos.x, y - lastPointerPos.y);
+            const steps = Math.max(
+              1,
+              Math.ceil(dist / Math.max(0.3 * radius, 4)),
+            );
+            for (let i = 1; i <= steps; i++) {
+              const px =
+                lastPointerPos.x + ((x - lastPointerPos.x) * i) / steps;
+              const py =
+                lastPointerPos.y + ((y - lastPointerPos.y) * i) / steps;
+              addWipePoint(px, py, radius, soft, 1, 0.95);
+            }
+          } else {
+            addWipePoint(x, y, radius, soft, 1, 0.95);
+          }
+          lastPointerPos = { x, y };
+        }
+
+        // 事件监听（擦拭交互）
+        const onPointerDown = (e) => {
+          lastPointerPos = null;
+          executeBrushWipe(e.clientX * dpr, e.clientY * dpr);
+        };
+        const onPointerMove = (e) => {
+          if (e.buttons > 0 || e.pointerType === "touch") {
+            executeBrushWipe(e.clientX * dpr, e.clientY * dpr);
+          }
+        };
+        const onPointerUpCancel = () => {
+          lastPointerPos = null;
+        };
+
+        canvas.addEventListener("pointerdown", onPointerDown);
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUpCancel);
+        window.addEventListener("pointercancel", onPointerUpCancel);
+        window.addEventListener("resize", resizeCanvas);
+
+        // 双击空白区域：一键全部擦开
+        canvas.addEventListener("dblclick", () => {
+          if (!canvasW || !canvasH) return;
+          const r = Math.max(80, config.brushSize * 1.6) * dpr;
+          const step = r * 0.55;
+          let i = 0;
+          for (let py = step / 2; py < canvasH && i < 1000; py += step) {
+            for (let px = step / 2; px < canvasW && i < 1000; px += step) {
+              addWipePoint(px, py, r, 0.32, 1, 0.92);
+              i++;
+            }
+          }
+          // 关闭以后重新起雾，让用户可重新体验
+          setTimeout(() => {
+            const el = document.getElementById("hint");
+            if (el) {
+              el.innerHTML =
+                '<span class="ico">🧽</span>已擦净，过几秒会重新起雾';
+              el.classList.remove("hide");
+              el.classList.add("show");
+              setTimeout(() => el.classList.add("hide"), 2400);
+            }
+          }, 200);
+        });
+
+        // 显示/隐藏提示（首次交互后淡出）
+        const hintEl = document.getElementById("hint");
+        const onFirstInteract = () => {
+          if (!hintEl || hintEl.dataset.faded === "1") return;
+          hintEl.dataset.faded = "1";
+          setTimeout(() => hintEl.classList.add("hide"), 1600);
+        };
+        canvas.addEventListener("pointerdown", onFirstInteract, { once: true });
+        canvas.addEventListener("touchstart", onFirstInteract, { once: true });
+
+        setTimeout(() => {
+          if (hintEl && hintEl.dataset.faded !== "1") {
+            hintEl.classList.add("show");
+          }
+        }, 600);
+
+        // 主渲染与物理更新循环
+        let animTime = performance.now();
+        let startTime = animTime;
+        let frameCount = 0,
+          fpsTimeAcc = 0,
+          currentFPS = 0;
+        let introProgress = 0,
+          animFrameId = 0,
+          firstFrameTime = 0;
+        let lowFpsCount = 0,
+          fpsHitches = 0,
+          isEngineDisabled = false,
+          isEngineCleaned = false;
+
+        function stopEngine() {
+          if (!isEngineCleaned) {
+            isEngineCleaned = true;
+            cancelAnimationFrame(animFrameId);
+            canvas.removeEventListener("pointerdown", onPointerDown);
+            window.removeEventListener("pointermove", onPointerMove);
+            window.removeEventListener("pointerup", onPointerUpCancel);
+            window.removeEventListener("pointercancel", onPointerUpCancel);
+            window.removeEventListener("resize", resizeCanvas);
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+          }
+        }
+
+        function renderLoop(currentTime) {
+          animFrameId = requestAnimationFrame(renderLoop);
+
+          // 确保背景图全部加载完成
+          if (loadedImageCount < HOME_IMAGES.length) return;
+
+          resizeCanvas();
+
+          const deltaReal =
+            firstFrameTime > 0 ? (currentTime - firstFrameTime) / 1000 : 0;
+          firstFrameTime = currentTime;
+          if (0 === startTime) startTime = currentTime;
+
+          const dt = Math.min((currentTime - animTime) / 1000, 0.033);
+          animTime = currentTime;
+          const elapsedTime = (currentTime - startTime) / 1000;
+          globalTime = elapsedTime;
+
+          introProgress = Math.min(1, introProgress + dt / 2.2);
+
+          // 幻灯片轮播逻辑：单张图时禁用；多张时按 config.slideInterval 切换
+          const SLIDE_INTERVAL =
+            HOME_IMAGES.length > 1 &&
+            !(HOME_IMAGES.length === 2 && HOME_IMAGES[0] === HOME_IMAGES[1])
+              ? (config.slideInterval || 9000)
+              : 9_999_999_999;
+          if (currentTime - lastSlideTime > SLIDE_INTERVAL) {
+            startSlideTransition(activeBgIdx + 1);
+          }
+          if (slideProgress < 1) {
+            slideProgress = Math.min(1, slideProgress + (1000 * dt) / 1600);
+            if (slideProgress === 1) activeBgIdx = nextBgIdx;
+          }
+          updateDots(activeBgIdx);
+
+          // 环境水滴随机生成
+          for (ambientTimer += dt * config.ambient * 0.55; ambientTimer > 1; ) {
+            ambientTimer -= 1;
+            (function (x, y, isBig, isMoving) {
+              if (waterDrops.length >= 260) return;
+              const r =
+                (isBig
+                  ? 5.5 + 5.5 * Math.random()
+                  : 2.5 + 3.5 * Math.random()) *
+                (0.5 + 0.9 * config.dropSize) *
+                dpr;
+              waterDrops.push({
+                x,
+                y,
+                r,
+                vy: isMoving ? (18 + 30 * Math.random()) * dpr : 0,
+                vx: 0,
+                stuck: !isMoving,
+                stickT: 0,
+                ph: 6.283 * Math.random(),
+                seed: Math.random(),
+                trailAcc: 0,
+                age: 0,
+              });
+            })(
+              Math.random() * canvasW,
+              Math.random() * canvasH * 0.45,
+              true,
+              true,
+            );
+          }
+
+          // 水滴物理更新（重力、黏性、碰撞合并与滑轨轨迹）
+          (function (dt, time) {
+            const gravAcc = 240 + 900 * config.gravity;
+            const radiusEvap = 0.012 + 0.02 * (1 - config.dropSize);
+
+            for (let i = waterDrops.length - 1; i >= 0; i--) {
+              const drop = waterDrops[i];
+              drop.age += dt;
+
+              if (drop.stuck) {
+                drop.r += (1.2 + 1.5 * config.ambient) * dt * dpr;
+                drop.stickT += dt;
+                const maxStuckR =
+                  (6 + (1 - config.gravity) * 7 + 10 * drop.seed) * dpr;
+                if (drop.r > maxStuckR) drop.stuck = false;
+                continue;
+              }
+
+              const termVel =
+                (60 + 340 * config.gravity) * (drop.r / (8 * dpr)) * dpr;
+              drop.vy += gravAcc * dt * dpr;
+              if (drop.vy > termVel) drop.vy = termVel;
+
+              if (
+                Math.random() < 0.9 * config.stickiness * dt * 3 &&
+                drop.stickT <= 0
+              ) {
+                drop.stickT = 0.08 + 0.4 * Math.random() * config.stickiness;
+              }
+              if (drop.stickT > 0) {
+                drop.stickT -= dt;
+                drop.vy *= 0.2;
+              }
+
+              drop.ph += dt * (3 + 6 * config.wobble);
+              drop.vx =
+                Math.sin(drop.ph) * config.wobble * 26 * dpr +
+                Math.sin(40 * drop.seed + time) * config.wobble * 8 * dpr;
+
+              const prevX = drop.x,
+                prevY = drop.y;
+              drop.x += drop.vx * dt;
+              drop.y += drop.vy * dt;
+
+              const stepDist = Math.hypot(drop.x - prevX, drop.y - prevY);
+              drop.trailAcc += stepDist;
+
+              const trailR = drop.r * (0.4 + 0.7 * config.trailWidth);
+              const stepThreshold = Math.max(0.34 * trailR, 1.2 * dpr);
+
+              while (drop.trailAcc > stepThreshold) {
+                drop.trailAcc -= stepThreshold;
+                const ratio = drop.trailAcc / stepDist || 0;
+                const tx = drop.x - (drop.x - prevX) * ratio;
+                const ty = drop.y - (drop.y - prevY) * ratio;
+                addWipePoint(tx, ty, trailR, 0.55, config.trailClear, 0.55);
+              }
+
+              drop.r -= radiusEvap * stepDist;
+              if (drop.r < 1.6 * dpr || drop.y > canvasH + 20 * dpr) {
+                waterDrops.splice(i, 1);
+                continue;
+              }
+            }
+
+            // 水滴互相融合逻辑
+            for (let i = 0; i < waterDrops.length; i++) {
+              const dA = waterDrops[i];
+              for (let j = i + 1; j < waterDrops.length; j++) {
+                const dB = waterDrops[j];
+                const distSq = (dA.x - dB.x) ** 2 + (dA.y - dB.y) ** 2;
+                const minDist = (dA.r + dB.r) * 0.5;
+                if (distSq < minDist * minDist) {
+                  const target = dA.r >= dB.r ? dA : dB;
+                  const source = dA.r >= dB.r ? dB : dA;
+                  target.r = Math.min(Math.hypot(target.r, source.r), 16 * dpr);
+                  target.vy = Math.max(target.vy, source.vy);
+                  target.stuck = target.stuck && source.stuck;
+                  waterDrops.splice(waterDrops.indexOf(source), 1);
+                  if (source === dA) i--;
+                  break;
+                }
+              }
+            }
+          })(dt, elapsedTime);
+
+          // PASS 1: 计算雾气状态 (Ping-Pong 双缓冲区)
+          const prevStateFBO = fboState[activeStateIdx];
+          const nextStateFBO = fboState[1 - activeStateIdx];
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, nextStateFBO.f);
+          gl.viewport(0, 0, simW, simH);
+          gl.disable(gl.BLEND);
+          gl.useProgram(progState);
+          gl.bindVertexArray(quadVao);
+
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, prevStateFBO.t);
+          gl.uniform1i(gl.getUniformLocation(progState, "uPrev"), 0);
+          gl.uniform1f(gl.getUniformLocation(progState, "uDt"), dt);
+          gl.uniform1f(gl.getUniformLocation(progState, "uTime"), elapsedTime);
+          gl.uniform1f(
+            gl.getUniformLocation(progState, "uRefogRate"),
+            1 / Math.max(config.refogTime, 1),
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progState, "uDryRate"),
+            1 / Math.max(config.refogDelay, 0.15),
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progState, "uPatch"),
+            config.refogPatch,
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progState, "uDelayK"),
+            0.9 * Math.min(config.refogDelay / 4, 1) + 0.05,
+          );
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+          // 绘制擦拭轨迹笔刷到 State Buffer
+          if (brushBatchCount > 0) {
+            gl.enable(gl.BLEND);
+            gl.blendEquation(gl.MAX);
+            gl.blendFunc(gl.ONE, gl.ONE);
+            gl.useProgram(progBrush);
+            gl.bindVertexArray(vaoBrush.vao);
+            gl.bindBuffer(gl.ARRAY_BUFFER, vaoBrush.ib);
+            gl.bufferSubData(
+              gl.ARRAY_BUFFER,
+              0,
+              brushData,
+              0,
+              8 * brushBatchCount,
+            );
+            gl.uniform2f(
+              gl.getUniformLocation(progBrush, "uCanvas"),
+              canvasW,
+              canvasH,
+            );
+            gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, brushBatchCount);
+            gl.blendEquation(gl.FUNC_ADD);
+            gl.disable(gl.BLEND);
+            brushBatchCount = 0;
+          }
+
+          activeStateIdx = 1 - activeStateIdx;
+
+          // 边缘凝结形成新水滴逻辑
+          (function (time) {
+            if (time - lastSpawnCheckTime < 130) return;
+            lastSpawnCheckTime = time;
+
+            const threshZ = 140 / 255,
+              threshR = 82 / 255,
+              threshN = 60 / 255;
+            const candidates = [];
+            const refogTimeInv = 1 / Math.max(config.refogTime, 1);
+            const refogDelayInv = 1 / Math.max(config.refogDelay, 0.15);
+
+            for (let x = 0; x < simCols; x++) {
+              for (let y = simRows - 1; y >= 2; y--) {
+                const idxCurrent = y * simCols + x;
+                const idxAbove = (y - 2) * simCols + x;
+
+                if (
+                  gridZ[idxCurrent] -
+                    (globalTime - gridN[idxCurrent]) * refogTimeInv <=
+                  threshZ
+                )
+                  continue;
+                const dryVal =
+                  gridX[idxCurrent] -
+                  (globalTime - gridN[idxCurrent]) * refogDelayInv;
+                if (
+                  !(dryVal <= threshN) &&
+                  gridZ[idxAbove] -
+                    (globalTime - gridN[idxAbove]) * refogTimeInv <
+                    threshR
+                ) {
+                  candidates.push(x, y, Math.round(255 * dryVal));
+                }
+              }
+            }
+
+            if (!candidates.length) return;
+
+            let spawnCount =
+              config.dropSpawn * Math.min(candidates.length / 3, 80) * 0.085;
+            let spawns =
+              Math.floor(spawnCount) + (Math.random() < spawnCount % 1 ? 1 : 0);
+            spawns = Math.min(spawns, 6);
+
+            const cellW = canvasW / simCols,
+              cellH = canvasH / simRows;
+
+            while (spawns-- > 0) {
+              const pick = (((Math.random() * candidates.length) / 3) | 0) * 3;
+              if (Math.random() > (candidates[pick + 2] / 255) * 1.25) continue;
+
+              const px =
+                (candidates[pick] + 0.5) * cellW +
+                (Math.random() - 0.5) * cellW;
+              const py =
+                (1 - (candidates[pick + 1] + 0.5) / simRows) * canvasH +
+                (0.2 + 0.8 * Math.random()) * cellH;
+
+              const checkOverlap = (cx, cy, radius) => {
+                for (let drop of waterDrops) {
+                  if ((drop.x - cx) ** 2 + (drop.y - cy) ** 2 < radius * radius)
+                    return true;
+                }
+                return false;
+              };
+
+              if (!checkOverlap(px, py, (16 + 22 * Math.random()) * dpr)) {
+                if (waterDrops.length < 260) {
+                  const r =
+                    (3.5 + 5 * Math.random()) *
+                    (0.5 + 0.9 * config.dropSize) *
+                    dpr;
+                  waterDrops.push({
+                    x: px,
+                    y: py,
+                    r,
+                    vy: (25 + 55 * Math.random()) * dpr,
+                    vx: 0,
+                    stuck: false,
+                    stickT:
+                      Math.random() < 0.3 ? 0.15 + 0.45 * Math.random() : 0,
+                    ph: 6.283 * Math.random(),
+                    seed: Math.random(),
+                    trailAcc: 0,
+                    age: 0,
+                  });
+                }
+              }
+            }
+          })(currentTime);
+
+          // PASS 2: 渲染水滴 Height Map 到 fboDrops
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fboDrops.f);
+          gl.viewport(0, 0, simW, simH);
+          gl.clearColor(0, 0, 0, 1);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+
+          if (waterDrops.length) {
+            let count = 0;
+            for (let drop of waterDrops) {
+              if (count >= 1024) break;
+              const offset = 8 * count;
+              const stretch = 1 + Math.min(drop.vy / (320 * dpr), 1.2);
+              dropsData[offset] = drop.x;
+              dropsData[offset + 1] = drop.y;
+              dropsData[offset + 2] = drop.r;
+              dropsData[offset + 3] = stretch;
+              dropsData[offset + 4] =
+                Math.min(drop.r / (5 * dpr), 1) * Math.min(drop.age / 0.28, 1);
+              dropsData[offset + 5] = 0;
+              dropsData[offset + 6] = 0;
+              dropsData[offset + 7] = 0;
+              count++;
+            }
+
+            gl.enable(gl.BLEND);
+            gl.blendEquation(gl.MAX);
+            gl.blendFunc(gl.ONE, gl.ONE);
+            gl.useProgram(progDropMap);
+            gl.bindVertexArray(vaoDrops.vao);
+            gl.bindBuffer(gl.ARRAY_BUFFER, vaoDrops.ib);
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, dropsData, 0, 8 * count);
+            gl.uniform2f(
+              gl.getUniformLocation(progDropMap, "uCanvas"),
+              canvasW,
+              canvasH,
+            );
+            gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
+            gl.blendEquation(gl.FUNC_ADD);
+            gl.disable(gl.BLEND);
+          }
+
+          // PASS 3: 最终合成绘制到屏幕 (Main Screen)
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, canvasW, canvasH);
+          gl.useProgram(progMainPass);
+          gl.bindVertexArray(quadVao);
+
+          const imgA = activeBgIdx;
+          const imgB = nextBgIdx;
+
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, bgTextures[imgA]);
+          gl.uniform1i(gl.getUniformLocation(progMainPass, "uImgA"), 0);
+
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, bgTextures[imgB]);
+          gl.uniform1i(gl.getUniformLocation(progMainPass, "uImgB"), 1);
+
+          gl.activeTexture(gl.TEXTURE2);
+          gl.bindTexture(gl.TEXTURE_2D, fboState[activeStateIdx].t);
+          gl.uniform1i(gl.getUniformLocation(progMainPass, "uState"), 2);
+
+          gl.activeTexture(gl.TEXTURE3);
+          gl.bindTexture(gl.TEXTURE_2D, fboDrops.t);
+          gl.uniform1i(gl.getUniformLocation(progMainPass, "uDrops"), 3);
+
+          gl.uniform4fv(
+            gl.getUniformLocation(progMainPass, "uXfA"),
+            getImgXf(imgA, elapsedTime),
+          );
+          gl.uniform4fv(
+            gl.getUniformLocation(progMainPass, "uXfB"),
+            getImgXf(imgB, elapsedTime),
+          );
+
+          const fadeFactor =
+            slideProgress < 1
+              ? slideProgress * slideProgress * (3 - 2 * slideProgress)
+              : 0;
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uFade"),
+            fadeFactor,
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uTime"),
+            elapsedTime,
+          );
+          gl.uniform2f(
+            gl.getUniformLocation(progMainPass, "uRes"),
+            canvasW,
+            canvasH,
+          );
+          gl.uniform2f(
+            gl.getUniformLocation(progMainPass, "uSimTexel"),
+            1 / simW,
+            1 / simH,
+          );
+
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uFogDensity"),
+            config.fogDensity,
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uFogBlur"),
+            config.fogBlur,
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uBeadScale"),
+            config.beadSize,
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uBeadDensity"),
+            config.beadDensity,
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uBeadRefract"),
+            config.beadRefract,
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uWarm"),
+            config.fogWarm,
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uEdgeWater"),
+            config.edgeWater,
+          );
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uDropShine"),
+            config.dropShine,
+          );
+
+          const introFactor =
+            introProgress * introProgress * (3 - 2 * introProgress);
+          gl.uniform1f(
+            gl.getUniformLocation(progMainPass, "uIntro"),
+            introFactor,
+          );
+
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+          // 帧率与性能监控（根据设备性能自动降低 DPI/分辨率）
+          frameCount++;
+          fpsTimeAcc += deltaReal;
+          if (1000 * deltaReal > 20) fpsHitches++;
+
+          if (fpsTimeAcc >= 0.5) {
+            currentFPS = Math.round(frameCount / fpsTimeAcc);
+            frameCount = 0;
+            fpsTimeAcc = 0;
+
+            (function (timestamp) {
+              if (isEngineDisabled) return;
+              if (timestamp - startTime < 3000) {
+                if (currentFPS < 20) {
+                  if (scaleIndex < SCALE_TIERS.length - 1) {
+                    scaleIndex = SCALE_TIERS.length - 1;
+                    currentScale = SCALE_TIERS[scaleIndex];
+                    lowFpsCount = 0;
+                    resizeCanvas();
+                    console.info(
+                      `[FogScene] 性能探测: FPS ${currentFPS} — 降低渲染比例至 → ${currentScale}`,
+                    );
+                    return;
+                  }
+                  if (++lowFpsCount >= 2) {
+                    isEngineDisabled = true;
+                    console.info(
+                      `[FogScene] 帧率过低 (${currentFPS} FPS) — 停止引擎`,
+                    );
+                    canvas.style.display = "none";
+                    stopEngine();
+                  }
+                  return;
+                }
+                lowFpsCount = 0;
+              }
+
+              if (scaleIndex < SCALE_TIERS.length - 1) {
+                if (currentFPS >= 50) {
+                  lowFpsCount = 0;
+                  return;
+                }
+                if (++lowFpsCount >= 3) {
+                  lowFpsCount = 0;
+                  currentScale = SCALE_TIERS[++scaleIndex];
+                  resizeCanvas();
+                  console.info(
+                    `[FogScene] 降低渲染比例至 → ${currentScale} (当前 FPS ${currentFPS})`,
+                  );
+                }
+              }
+            })(currentTime);
+          }
+        }
+
+        // 暴露 window.__fog 调试控制接口
+        window.__fog = {
+          set(key, val) {
+            config[key] = val;
+          },
+          get: () => Object.assign({}, config),
+          apply: (newConfig) => {
+            config = Object.assign({}, DEFAULT_CONFIG, newConfig);
+          },
+          wipeLine(x1, y1, x2, y2, steps = 28) {
+            lastPointerPos = null;
+            for (let i = 0; i <= steps; i++) {
+              executeBrushWipe(
+                (x1 + ((x2 - x1) * i) / steps) * dpr,
+                (y1 + ((y2 - y1) * i) / steps) * dpr,
+              );
+            }
+            lastPointerPos = null;
+          },
+          drops: () => waterDrops.length,
+          clearDrops() {
+            waterDrops.length = 0;
+          },
+          slide(idx) {
+            startSlideTransition(idx);
+          },
+          fps: () => currentFPS,
+          perf: () => ({
+            fps: currentFPS,
+            renderScale: currentScale,
+            tier: isEngineDisabled
+              ? "off"
+              : currentScale < 1
+                ? "reduced"
+                : "full",
+            hitches: fpsHitches,
+          }),
+        };
+
+        // 启动渲染循环
+        animFrameId = requestAnimationFrame(renderLoop);
+
+        // 暴露"切换到指定幻灯片"到 window 上，让外部 dot 点击可触发
+        window.__goToFogSlide = function (targetIdx) {
+          if (typeof targetIdx !== "number") return;
+          const n = HOME_IMAGES.length;
+          const i = ((targetIdx % n) + n) % n;
+          if (i === activeBgIdx && slideProgress >= 1) return;
+          startSlideTransition(i);
+        };
+
+        return () => {
+          stopEngine();
+          delete window.__fog;
+        };
+      }
+
+      // ==========================================
+      // 5. 页面加载完成后启动
+      // ==========================================
+      window.addEventListener("DOMContentLoaded", () => {
+        const canvas = document.getElementById("fog-canvas");
+        initFogScene(canvas);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>粒子变形展厅 · 八模型轮播</title>
+    <style>
+      :root {
+        --bg: #0e1013;
+        --bar: rgba(22, 25, 30, 0.72);
+        --line: rgba(255, 255, 255, 0.12);
+        --text: #eef1f4;
+        --muted: #98a0a9;
+        --accent: #4aa3ff;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0; height: 100%; overflow: hidden; background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        user-select: none;
+      }
+      #viewport { position: fixed; inset: 0; }
+      #viewport canvas { display: block; cursor: pointer; }
+
+      #progress {
+        position: fixed; top: 0; left: 0; height: 2px; width: 0;
+        background: linear-gradient(90deg, #4aa3ff, #2ecc71);
+        z-index: 8; transition: width 0.08s linear;
+      }
+
+      #title {
+        position: fixed; top: 22px; left: 50%; transform: translateX(-50%);
+        text-align: center; z-index: 6; pointer-events: none;
+        transition: opacity 0.5s;
+      }
+      #title .name { font-size: 22px; letter-spacing: 2px; text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+      #title .sub { font-size: 11px; color: var(--muted); letter-spacing: 3px; margin-top: 3px; text-transform: uppercase; }
+
+      #hint {
+        position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+        font-size: 12px; color: var(--muted); z-index: 6; pointer-events: none;
+        background: rgba(0,0,0,.35); padding: 5px 14px; border-radius: 999px;
+        animation: pulse 2.6s ease-in-out infinite;
+      }
+      @keyframes pulse { 0%,100% { opacity: .45 } 50% { opacity: 1 } }
+      #hint.fade { opacity: 0; transition: opacity .6s; }
+
+      #bar {
+        position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+        justify-content: center; max-width: calc(100vw - 32px);
+        background: var(--bar); border: 1px solid var(--line);
+        border-radius: 14px; padding: 10px 16px; backdrop-filter: blur(16px);
+        box-shadow: 0 10px 34px rgba(0,0,0,.45); z-index: 7;
+      }
+      .dots { display: flex; gap: 8px; }
+      .dot {
+        width: 11px; height: 11px; border-radius: 50%; cursor: pointer;
+        background: rgba(255,255,255,.22); border: 1px solid transparent;
+        transition: transform .18s, background .18s; padding: 0;
+      }
+      .dot:hover { transform: scale(1.25); }
+      .dot.ready { background: rgba(255,255,255,.5); }
+      .dot.active { background: var(--accent); transform: scale(1.35); box-shadow: 0 0 0 4px rgba(74,163,255,.2); }
+
+      .sep { width: 1px; height: 20px; background: var(--line); }
+      .btn {
+        background: rgba(255,255,255,.07); border: 1px solid var(--line); color: var(--text);
+        border-radius: 8px; padding: 6px 11px; font-size: 12px; cursor: pointer;
+        font-family: inherit; transition: background .15s, border-color .15s; white-space: nowrap;
+      }
+      .btn:hover { background: rgba(74,163,255,.22); border-color: rgba(74,163,255,.5); }
+      .ctl { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+      input[type=range] { width: 92px; accent-color: var(--accent); }
+      .switch { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+      .switch input { accent-color: var(--accent); }
+
+      #hud {
+        position: fixed; right: 20px; top: 20px; font-size: 11px; color: var(--muted);
+        line-height: 1.8; text-align: right; z-index: 6; pointer-events: none;
+      }
+      #hud b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+      #phase {
+        position: fixed; left: 20px; top: 20px; font-size: 11px; color: var(--muted);
+        letter-spacing: 1.5px; z-index: 6; pointer-events: none;
+      }
+
+      #loading {
+        position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+        background: var(--bg); transition: opacity .5s; text-align: center;
+      }
+      #loading.hide { opacity: 0; pointer-events: none; }
+      .spinner {
+        width: 36px; height: 36px; margin: 0 auto 14px; border-radius: 50%;
+        border: 3px solid rgba(255,255,255,.12); border-top-color: var(--accent);
+        animation: spin .85s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg) } }
+      #loading .msg { font-size: 13px; color: var(--muted); }
+      #loading .err { color: #ff8080; font-size: 13px; line-height: 1.8; }
+
+      @media (max-width: 640px) {
+        #title .name { font-size: 17px; }
+        #hud { display: none; }
+        #hint { bottom: 130px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="viewport"></div>
+    <div id="progress"></div>
+
+    <div id="title">
+      <div class="name" id="t-name">—</div>
+      <div class="sub" id="t-sub">—</div>
+    </div>
+
+    <div id="phase">IDLE</div>
+    <div id="hud">
+      <div>粒子 <b id="hud-n">0</b></div>
+      <div>模型 <b id="hud-i">0 / 8</b></div>
+      <div>帧率 <b id="hud-fps">0</b></div>
+    </div>
+
+    <div id="hint">点击画面 → 粒子化变形到下一个模型</div>
+
+    <div id="bar">
+      <div class="dots" id="dots"></div>
+      <div class="sep"></div>
+      <button class="btn" id="btn-prev">◀ 上一个</button>
+      <button class="btn" id="btn-play">⏸ 暂停</button>
+      <button class="btn" id="btn-next">下一个 ▶</button>
+      <div class="sep"></div>
+      <div class="ctl">
+        <span>点大小</span>
+        <input type="range" id="size" min="20" max="100" step="1" value="52" />
+      </div>
+      <label class="ctl switch"><input type="checkbox" id="rot" checked />自动旋转</label>
+      <div class="sep"></div>
+      <button class="btn" id="btn-ply">导出当前 PLY</button>
+    </div>
+
+    <div id="loading">
+      <div>
+        <div class="spinner"></div>
+        <div class="msg" id="loading-msg">正在初始化渲染引擎…</div>
+      </div>
+    </div>
+
+    <script src="model-data.js"></script>
+    <script>
+      /* ============ 0. 依赖加载（多 CDN 回退） ============ */
+      const CDNS = [
+        ["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+         "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js",
+         "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/PLYLoader.js"],
+        ["https://unpkg.com/three@0.128.0/build/three.min.js",
+         "https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js",
+         "https://unpkg.com/three@0.128.0/examples/js/loaders/PLYLoader.js"],
+      ];
+      const loadScript = (src) => new Promise((res, rej) => {
+        const s = document.createElement("script");
+        s.src = src; s.onload = res; s.onerror = () => rej(new Error(src));
+        document.head.appendChild(s);
+      });
+      async function loadDeps() {
+        for (const [a, b, c] of CDNS) {
+          try {
+            if (!window.THREE) await loadScript(a);
+            if (!THREE.OrbitControls) await loadScript(b);
+            if (!THREE.PLYLoader) await loadScript(c);
+            return;
+          } catch (e) { console.warn("CDN 切换", e); }
+        }
+        throw new Error("无法加载 three.js，请检查网络后刷新。");
+      }
+
+      /* ============ 1. 工具：随机 / 噪声 / 采样 ============ */
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function makeFbm(seed) {
+        const rnd = mulberry32(seed), P = 128, tb = new Float32Array(P * P);
+        for (let i = 0; i < tb.length; i++) tb[i] = rnd();
+        const at = (x, y) => tb[((x & 127) << 7) | (y & 127)];
+        const nz = (x, y) => {
+          const xi = Math.floor(x), yi = Math.floor(y);
+          const xf = x - xi, yf = y - yi;
+          const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+          const a = at(xi, yi), b = at(xi + 1, yi), c = at(xi + 1, yi + 1), d = at(xi, yi + 1);
+          return (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v;
+        };
+        return (x, y, oc) => {
+          let amp = 1, f = 1, s = 0, nm = 0;
+          for (let o = 0; o < (oc || 5); o++) { s += nz(x * f, y * f) * amp; nm += amp; amp *= .5; f *= 2.03; }
+          return s / nm;
+        };
+      }
+      // 把源点云重采样/补齐到固定粒子数 N，并归一化到统一尺度
+      function resample(pos, col, srcN, N, seed, targetRadius) {
+        const rnd = mulberry32(seed);
+        const idx = new Int32Array(srcN);
+        for (let i = 0; i < srcN; i++) idx[i] = i;
+        for (let i = 0; i < Math.min(N, srcN - 1); i++) { // 部分洗牌，随机顺序
+          const j = i + ((rnd() * (srcN - i)) | 0);
+          const t = idx[i]; idx[i] = idx[j]; idx[j] = t;
+        }
+        const out = { pos: new Float32Array(N * 3), col: new Float32Array(N * 3) };
+        // 归一化：先算包围盒中心与半径
+        let cx = 0, cy = 0, cz = 0;
+        for (let i = 0; i < srcN; i++) { cx += pos[i * 3]; cy += pos[i * 3 + 1]; cz += pos[i * 3 + 2]; }
+        cx /= srcN; cy /= srcN; cz /= srcN;
+        let rMax = 0;
+        for (let i = 0; i < srcN; i++) {
+          const dx = pos[i * 3] - cx, dy = pos[i * 3 + 1] - cy, dz = pos[i * 3 + 2] - cz;
+          const r = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (r > rMax) rMax = r;
+        }
+        const k = targetRadius / (rMax || 1);
+        for (let i = 0; i < N; i++) {
+          const s = idx[i % srcN];
+          const jit = srcN < N ? 0.006 : 0;
+          out.pos[i * 3]     = (pos[s * 3] - cx) * k + (rnd() - .5) * jit;
+          out.pos[i * 3 + 1] = (pos[s * 3 + 1] - cy) * k + (rnd() - .5) * jit;
+          out.pos[i * 3 + 2] = (pos[s * 3 + 2] - cz) * k + (rnd() - .5) * jit;
+          out.col[i * 3]     = col[s * 3] / 255;
+          out.col[i * 3 + 1] = col[s * 3 + 1] / 255;
+          out.col[i * 3 + 2] = col[s * 3 + 2] / 255;
+        }
+        return out;
+      }
+      const c255 = (v) => (v < 0 ? 0 : v > 255 ? 255 : v | 0);
+
+      /* ============ 2. 五个内置模型生成器 ============ */
+      function genGalaxy() {
+        const rnd = mulberry32(20260901);
+        const gs = () => (rnd() + rnd() + rnd() + rnd() - 2) * .7;
+        const N = 46000, arms = 3, R = 6, pos = [], col = [];
+        for (let i = 0; i < N; i++) {
+          const t = Math.pow(rnd(), .62), r = t * R;
+          const arm = (rnd() * arms) | 0;
+          const spread = .42 * (1 - t) + .1;
+          const th = arm * (Math.PI * 2 / arms) + r * .62 + gs() * spread;
+          const thick = .42 * Math.exp(-r / 2.4) + .035;
+          const x = Math.cos(th) * r + gs() * .09;
+          const y = gs() * thick;
+          const z = Math.sin(th) * r + gs() * .09;
+          let cr, cg, cb;
+          if (t < .22) { const k = t / .22; cr = 255; cg = 236 - k * 40; cb = 190 - k * 70; }
+          else if (t < .55) { const k = (t - .22) / .33; cr = 255 - k * 45; cg = 196 - k * 62; cb = 120 - k * 10; }
+          else { const k = (t - .55) / .45; cr = 210 - k * 100; cg = 134 - k * 40; cb = 110 + k * 130; }
+          const b = .78 + rnd() * .34;
+          pos.push(x, y, z); col.push(c255(cr * b), c255(cg * b), c255(cb * b));
+        }
+        return { pos, col, n: N };
+      }
+
+      function genTree() {
+        const rnd = mulberry32(777), pos = [], col = [];
+        const add = (x, y, z, r, g, b) => { pos.push(x, y, z); col.push(c255(r), c255(g), c255(b)); };
+        function branch(ox, oy, oz, dx, dy, dz, len, rad, depth) {
+          const steps = Math.max(8, Math.round(len * 26));
+          let ux = -dy, uy = dx, uz = 0;
+          const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul;
+          let px = dy * uz - dz * uy, py = dz * ux - dx * uz, pz = dx * uy - dy * ux;
+          const pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl;
+          const br = 96 - depth * 7, bg = 68 - depth * 4, bb = 44;
+          for (let s = 0; s < steps; s++) {
+            const f = s / steps, rr = rad * (1 - f * .55) * Math.sqrt(rnd()), a = rnd() * Math.PI * 2;
+            const ca = Math.cos(a) * rr, sa = Math.sin(a) * rr;
+            const sh = .72 + rnd() * .5;
+            add(ox + dx * len * f + ux * ca + px * sa,
+                oy + dy * len * f + uy * ca + py * sa,
+                oz + dz * len * f + uz * ca + pz * sa, br * sh, bg * sh, bb * sh);
+          }
+          const ex = ox + dx * len, ey = oy + dy * len, ez = oz + dz * len;
+          if (depth <= 0) {
+            const lr = .34 + rnd() * .16;
+            for (let k = 0; k < 90; k++) {
+              const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s2 = Math.sqrt(1 - u * u);
+              const rr = lr * Math.cbrt(rnd()), w = rnd(), sh = .7 + rnd() * .55;
+              add(ex + rr * s2 * Math.cos(a), ey + rr * u * .85 + .06, ez + rr * s2 * Math.sin(a),
+                  (96 + w * 132) * sh, (168 + w * 62) * sh, (62 + w * 32) * sh);
+            }
+            return;
+          }
+          const n = rnd() < .42 ? 3 : 2;
+          for (let k = 0; k < n; k++) {
+            let nx = dx + (rnd() * 2 - 1) * .95;
+            let ny = dy + (rnd() * 2 - 1) * .55 + .3;
+            let nz = dz + (rnd() * 2 - 1) * .95;
+            const nl = Math.hypot(nx, ny, nz) || 1;
+            branch(ex, ey, ez, nx / nl, ny / nl, nz / nl, len * (.68 + rnd() * .1), rad * .66, depth - 1);
+          }
+        }
+        branch(0, -3.4, 0, 0, 1, 0, 2.3, .19, 7);
+        return { pos, col, n: pos.length / 3 };
+      }
+
+      function genTerrain() {
+        const rnd = mulberry32(31415), fbm = makeFbm(991);
+        const G = 200, SIZE = 10, pos = [], col = [];
+        const hs = new Float32Array(G * G);
+        let mn = Infinity, mx = -Infinity;
+        for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+          const x = (i / (G - 1) - .5) * SIZE, z = (j / (G - 1) - .5) * SIZE;
+          let h = Math.pow(fbm(x * .32 + 10, z * .32 + 10, 6), 1.45) * 4.2 - 1.05;
+          h += Math.abs(Math.sin(x * .55 + h * .6)) * .18;
+          hs[j * G + i] = h; if (h < mn) mn = h; if (h > mx) mx = h;
+        }
+        for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+          const x = (i / (G - 1) - .5) * SIZE, z = (j / (G - 1) - .5) * SIZE;
+          const h = hs[j * G + i] + (rnd() - .5) * .02;
+          const t = (h - mn) / (mx - mn);
+          let r, g, b;
+          if (t < .36) { const k = t / .36; r = 12 + k * 30; g = 44 + k * 70; b = 96 + k * 74; }
+          else if (t < .42) { r = 205; g = 196; b = 158; }
+          else if (t < .62) { const k = (t - .42) / .2; r = 78 - k * 26; g = 148 - k * 18; b = 62 - k * 8; }
+          else if (t < .8) { const k = (t - .62) / .18; r = 122 + k * 62; g = 118 + k * 56; b = 104 + k * 48; }
+          else { const k = (t - .8) / .2; r = 200 + k * 55; g = 206 + k * 49; b = 214 + k * 41; }
+          const sh = .86 + rnd() * .28;
+          pos.push(x, h, z); col.push(c255(r * sh), c255(g * sh), c255(b * sh));
+        }
+        return { pos, col, n: pos.length / 3 };
+      }
+
+      function genKnot() {
+        const rnd = mulberry32(6180), N = 44000, p = 2, q = 3, R = 2.6, r = .95, tube = .34;
+        const pos = [], col = [];
+        for (let i = 0; i < N; i++) {
+          const t = (i / N) * Math.PI * 2 + rnd() * .001;
+          const cr = Math.cos(q * t) + R;
+          const cx = Math.cos(p * t) * cr, cy = Math.sin(q * t) * r, cz = Math.sin(p * t) * cr;
+          const rr = tube * Math.sqrt(rnd());
+          const u = (rnd() * 2 - 1) * rr, v = (rnd() * 2 - 1) * rr;
+          const hue = (t / (Math.PI * 2)) % 1;
+          const c = hsl2rgb(hue, .72, .58), sh = .78 + rnd() * .42;
+          pos.push(cx + u * .9, cy + v * .9, cz + u * v * .6);
+          col.push(c255(c[0] * sh), c255(c[1] * sh), c255(c[2] * sh));
+        }
+        return { pos, col, n: N };
+      }
+      function hsl2rgb(h, s, l) {
+        const k = (n) => (n + h * 12) % 12;
+        const a = s * Math.min(l, 1 - l);
+        const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+        return [f(0) * 255, f(8) * 255, f(4) * 255];
+      }
+
+      function genCity() {
+        const rnd = mulberry32(2024), pos = [], col = [];
+        const add = (x, y, z, r, g, b) => { pos.push(x, y, z); col.push(c255(r), c255(g), c255(b)); };
+        const S = 12;
+        for (let i = 0; i < 9000; i++) {
+          const x = (rnd() - .5) * S, z = (rnd() - .5) * S;
+          const d = Math.hypot(x, z) / (S * .707), sh = .7 + rnd() * .4;
+          add(x, -.02 + rnd() * .01, z, 20 * sh + d * 26, 40 * sh + d * 34, 62 * sh + d * 46);
+        }
+        for (let b = 0; b < 74; b++) {
+          const w = .35 + rnd() * .65, d = .35 + rnd() * .65;
+          const h = .5 + Math.pow(rnd(), 2.1) * 4.6;
+          const cx = (rnd() - .5) * (S - 1.6), cz = (rnd() - .5) * (S - 1.6);
+          const cnt = Math.min(2600, Math.round(((w * d) * 2 + (w * h + d * h) * 2) * 190));
+          for (let k = 0; k < cnt; k++) {
+            let x, y, z, top = false;
+            const face = rnd() * (w * d * 2 + w * h * 2 + d * h * 2);
+            if (face < w * d * 2) { x = cx + (rnd() - .5) * w; z = cz + (rnd() - .5) * d; y = rnd() < .85 ? h : 0; top = y > 0; }
+            else if (face < w * d * 2 + w * h * 2) { x = cx + (rnd() - .5) * w; y = rnd() * h; z = cz + (rnd() < .5 ? -.5 : .5) * d; }
+            else { z = cz + (rnd() - .5) * d; y = rnd() * h; x = cx + (rnd() < .5 ? -.5 : .5) * w; }
+            const k2 = y / Math.max(h, .001), win = rnd() < .13, sh = .62 + rnd() * .5;
+            let r, g, bl;
+            if (win) { r = 255; g = 226; bl = 150; }
+            else if (top) { r = 46; g = 92; bl = 116; }
+            else { r = 26 + k2 * 44; g = 74 + k2 * 92; bl = 116 + k2 * 118; }
+            add(x, y, z, r * sh, g * sh, bl * sh);
+          }
+        }
+        return { pos, col, n: pos.length / 3 };
+      }
+
+      /* ============ 3. 模型清单（每个可替换为外部 PLY 的 url） ============ */
+      const MODELS = [
+        { name: "陶瓷一隅",   en: "Ceramic Corner",  source: "baked", key: "228d56376282e340b65782dcc18d9a55_colored" },
+        { name: "立件 · 赭红", en: "Standing Piece",  source: "baked", key: "a5e55469a72594bb62e2060c2e567008_optimized_colored" },
+        { name: "圆形浮雕",   en: "Round Relief",    source: "baked", key: "2b8ad139be0d400232590965f9def0f7_optimized_colored" },
+        { name: "瓷碗",       en: "Porcelain Bowl",  source: "baked", key: "8488adf18ed009398de437c13722d3e1_colored" },
+        { name: "立屏浮雕",   en: "Upright Relief",  source: "baked", key: "4348df0ed16da807e24a66cf2888c71f_optimized_colored" },
+        { name: "陶红立件",   en: "Terracotta Piece", source: "baked", key: "3fa18dcda30fe0de8f79fd00c47f0282_colored" },
+        { name: "粉彩九桃天球瓶", en: "Famille Rose Vase", source: "baked", key: "400759759512cacd1d18ef7b08c6273e_colored" },
+        { name: "素面圆盘",   en: "Plain Disc",      source: "baked", key: "5d1dd0625c7f638e9451e67358346a70_colored" },
+      ];
+
+      const CFG = { N: 32000, R: 3, hold: 7000, out: 950, in: 1250 };
+
+      /* ============ 4. 场景 ============ */
+      let scene, camera, renderer, controls, points, posAttr, colAttr;
+      let ready = [];            // 每模型采样后的数据
+      let cur = 0, pending = 0;
+      let phase = "idle", pt = 0, holdT = 0;
+      let dispP, dispC, fromP, toP, chaosP, toC, chaosC, delay, delayK;
+      let autoplay = true, last = 0, frames = 0, fpsT = 0;
+
+      const $ = (id) => document.getElementById(id);
+
+      function initScene() {
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0e1013, 0.012);
+        camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.01, 500);
+        camera.position.set(5.5, 3.2, 9.5);
+        renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setSize(innerWidth, innerHeight);
+        $("viewport").appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = .06;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = .7;
+        controls.minDistance = 2;
+        controls.maxDistance = 40;
+
+        const N = CFG.N;
+        dispP = new Float32Array(N * 3); dispC = new Float32Array(N * 3);
+        fromP = new Float32Array(N * 3); toP = new Float32Array(N * 3);
+        chaosP = new Float32Array(N * 3); toC = new Float32Array(N * 3);
+        chaosC = new Float32Array(N * 3);
+        delay = new Float32Array(N); delayK = new Float32Array(N);
+
+        const geo = new THREE.BufferGeometry();
+        posAttr = new THREE.BufferAttribute(dispP, 3).setUsage(THREE.DynamicDrawUsage);
+        colAttr = new THREE.BufferAttribute(dispC, 3).setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute("position", posAttr);
+        geo.setAttribute("color", colAttr);
+        const mat = new THREE.PointsMaterial({
+          size: 0.05, vertexColors: true, sizeAttenuation: true,
+          transparent: true, opacity: .95, depthWrite: true,
+        });
+        points = new THREE.Points(geo, mat);
+        points.frustumCulled = false;
+        scene.add(points);
+
+        addEventListener("resize", () => {
+          camera.aspect = innerWidth / innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(innerWidth, innerHeight);
+        });
+
+        setupInput();
+        last = performance.now();
+        requestAnimationFrame(loop);
+      }
+
+      /* ============ 5. 模型准备 ============ */
+      function loadBaked(key) {
+        return new Promise((res, rej) => {
+          if (!window.GLB_PARTICLE_MODELS || !window.GLB_PARTICLE_MODELS[key]) {
+            rej(new Error("未找到烘焙数据 " + key)); return;
+          }
+          const m = window.GLB_PARTICLE_MODELS[key];
+          const pBuf = Uint8Array.from(atob(m.pos), c => c.charCodeAt(0));
+          const cBuf = Uint8Array.from(atob(m.col), c => c.charCodeAt(0));
+          const q = new Int16Array(pBuf.buffer, pBuf.byteOffset, m.n * 3);
+          const pos = new Float32Array(m.n * 3);
+          for (let i = 0; i < m.n * 3; i++) pos[i] = q[i] / m.scale;
+          const col = new Uint8Array(cBuf.buffer, cBuf.byteOffset, m.n * 3);
+          res({ pos, col, n: m.n });
+        });
+      }
+      function prepare(i) {
+        if (ready[i]) return ready[i];
+        const m = MODELS[i];
+        if (m.url || m.source === "baked") return null; // 走 asyncPrepare
+        const g = m.gen();
+        const src = { pos: Float32Array.from(g.pos), col: Float32Array.from(g.col), n: g.n };
+        ready[i] = resample(src.pos, src.col, src.n, CFG.N, 1000 + i * 37, CFG.R);
+        return ready[i];
+      }
+      async function asyncPrepare(i) {
+        const m = MODELS[i];
+        if (m.source === "baked") {
+          const src = await loadBaked(m.key);
+          ready[i] = resample(src.pos, src.col, src.n, CFG.N, 1000 + i * 37, CFG.R);
+          return ready[i];
+        }
+        if (!m.url) return prepare(i);
+        const buf = await (await fetch(m.url)).arrayBuffer();
+        const geo = new THREE.PLYLoader().parse(buf);
+        const p = geo.attributes.position.array;
+        const c = geo.hasAttribute("color")
+          ? geo.attributes.color.array
+          : new Float32Array(p.length).fill(200);
+        const col255 = new Float32Array(c.length);
+        for (let k = 0; k < c.length; k++) col255[k] = c[k] * 255;
+        ready[i] = resample(p, col255, geo.attributes.position.count, CFG.N, 1000 + i * 37, CFG.R);
+        return ready[i];
+      }
+
+      function show(i, instant) {
+        const d = prepare(i);
+        if (!d) return;
+        cur = i;
+        dispP.set(d.pos); dispC.set(d.col);
+        posAttr.needsUpdate = true; colAttr.needsUpdate = true;
+        pending = i;
+        phase = "idle"; pt = 0; holdT = 0;
+        updateUI();
+      }
+
+      /* ============ 6. 粒子化变形 ============ */
+      function buildChaos(seedSalt) {
+        const rnd = mulberry32(Date.now() % 100000 + seedSalt);
+        const R = CFG.R * 1.4;
+        for (let i = 0; i < CFG.N; i++) {
+          const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+          const r = R * (.38 + Math.pow(rnd(), .55) * .82);
+          const i3 = i * 3;
+          chaosP[i3]     = s * Math.cos(a) * r;
+          chaosP[i3 + 1] = u * r * .8;
+          chaosP[i3 + 2] = s * Math.sin(a) * r;
+          // 抽象态配色：冷灰蓝 + 两端混色
+          chaosC[i3]     = (dispC[i3] + toC[i3]) * .5 * .55 + .20;
+          chaosC[i3 + 1] = (dispC[i3 + 1] + toC[i3 + 1]) * .5 * .55 + .27;
+          chaosC[i3 + 2] = (dispC[i3 + 2] + toC[i3 + 2]) * .5 * .55 + .42;
+          const d = rnd();
+          delay[i] = d * .45;
+          delayK[i] = 1 / (1 - d * .45);
+        }
+      }
+
+      function morphTo(i) {
+        if (!ready[i] && !MODELS[i].url) return;
+        const d = prepare(i);
+        if (!d) { asyncPrepare(i).then(() => { if (pending === i) morphTo(i); }); return; }
+        fromP.set(dispP);
+        toP.set(d.pos); toC.set(d.col);
+        pending = i;
+        buildChaos(i);
+        phase = "out"; pt = 0;
+        updateUI();
+      }
+
+      function finishMorph() {
+        dispP.set(toP); dispC.set(toC);
+        posAttr.needsUpdate = true; colAttr.needsUpdate = true;
+        cur = pending; phase = "idle"; pt = 0; holdT = 0;
+        updateUI();
+      }
+
+      const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+      const easeIn = (t) => t * t * t;
+
+      function tick(k) {
+        const out = phase === "out";
+        const A = out ? fromP : chaosP, B = out ? chaosP : toP;
+        const CA = out ? dispC : chaosC, CB = out ? chaosC : toC;
+        const N = CFG.N;
+        for (let i = 0; i < N; i++) {
+          let kk = (k - delay[i]) * delayK[i];
+          kk = kk < 0 ? 0 : kk > 1 ? 1 : kk;
+          const e = out ? easeIn(kk) : easeOut(kk);
+          const i3 = i * 3;
+          dispP[i3]     = A[i3]     + (B[i3]     - A[i3]) * e;
+          dispP[i3 + 1] = A[i3 + 1] + (B[i3 + 1] - A[i3 + 1]) * e;
+          dispP[i3 + 2] = A[i3 + 2] + (B[i3 + 2] - A[i3 + 2]) * e;
+          dispC[i3]     = CA[i3]     + (CB[i3]     - CA[i3]) * e;
+          dispC[i3 + 1] = CA[i3 + 1] + (CB[i3 + 1] - CA[i3 + 1]) * e;
+          dispC[i3 + 2] = CA[i3 + 2] + (CB[i3 + 2] - CA[i3 + 2]) * e;
+        }
+        posAttr.needsUpdate = true; colAttr.needsUpdate = true;
+      }
+
+      function loop(now) {
+        requestAnimationFrame(loop);
+        const dt = Math.min(now - last, 60); last = now;
+
+        if (phase === "idle") {
+          if (autoplay) {
+            holdT += dt;
+            $("progress").style.width = Math.min(100, (holdT / CFG.hold) * 100) + "%";
+            if (holdT >= CFG.hold) morphTo((cur + 1) % MODELS.length);
+          }
+        } else {
+          pt += dt;
+          const dur = phase === "out" ? CFG.out : CFG.in;
+          const k = pt / dur;
+          tick(k > 1 ? 1 : k);
+          const total = phase === "out" ? (pt / dur) * 35 : 35 + (pt / dur) * 65;
+          $("progress").style.width = Math.min(100, total) + "%";
+          if (k >= 1) {
+            if (phase === "out") { phase = "in"; pt = 0; }
+            else finishMorph();
+          }
+          // 变形时旋转加速，增强抽象感
+          controls.autoRotateSpeed = 2.4;
+        }
+        if (phase === "idle") controls.autoRotateSpeed = 0.7;
+
+        controls.update();
+        renderer.render(scene, camera);
+
+        frames++;
+        if (now - fpsT > 800) {
+          $("hud-fps").textContent = Math.round((frames * 1000) / (now - fpsT));
+          frames = 0; fpsT = now;
+        }
+      }
+
+      /* ============ 7. 交互 ============ */
+      function setupInput() {
+        const cv = renderer.domElement;
+        let downX = 0, downY = 0, downT = 0;
+        cv.addEventListener("pointerdown", (e) => { downX = e.clientX; downY = e.clientY; downT = performance.now(); });
+        cv.addEventListener("pointerup", (e) => {
+          const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+          if (moved < 6 && performance.now() - downT < 500) userNext();
+        });
+
+        $("btn-next").onclick = () => userNext();
+        $("btn-prev").onclick = () => userGo((cur - 1 + MODELS.length) % MODELS.length);
+        $("btn-play").onclick = togglePlay;
+        $("btn-ply").onclick = exportPLY;
+        $("size").oninput = (e) => {
+          const t = e.target.value / 100;
+          points.material.size = 0.012 * Math.pow(0.32 / 0.012, t);
+        };
+        $("rot").onchange = (e) => { controls.autoRotate = e.target.checked; };
+
+        addEventListener("keydown", (e) => {
+          if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+          else if (e.key === "ArrowRight") userNext();
+          else if (e.key === "ArrowLeft") userGo((cur - 1 + MODELS.length) % MODELS.length);
+          else if (e.key >= "1" && e.key <= "8") userGo(+e.key - 1);
+          else if (e.key.toLowerCase() === "r") resetView();
+        });
+
+        // 圆点指示器
+        const dots = $("dots");
+        MODELS.forEach((m, i) => {
+          const d = document.createElement("button");
+          d.className = "dot"; d.title = m.name;
+          d.onclick = () => userGo(i);
+          dots.appendChild(d);
+        });
+      }
+
+      function userNext() {
+        if (phase !== "idle") { finishMorph(); return; }
+        morphTo((cur + 1) % MODELS.length);
+        hideHint();
+      }
+      function userGo(i) {
+        if (i === cur && phase === "idle") return;
+        if (phase !== "idle") finishMorph();
+        morphTo(i);
+        hideHint();
+      }
+      function togglePlay() {
+        autoplay = !autoplay;
+        $("btn-play").textContent = autoplay ? "⏸ 暂停" : "▶ 播放";
+        if (!autoplay) $("progress").style.width = "0%";
+      }
+      function resetView() {
+        camera.position.set(5.5, 3.2, 9.5);
+        controls.target.set(0, 0, 0);
+        controls.update();
+      }
+      let hinted = false;
+      function hideHint() {
+        if (hinted) return; hinted = true;
+        $("hint").classList.add("fade");
+      }
+
+      function updateUI() {
+        const m = MODELS[pending] || MODELS[cur];
+        $("t-name").textContent = m.name;
+        $("t-sub").textContent = m.en + " · " + (pending + 1) + " / " + MODELS.length;
+        $("phase").textContent = phase === "idle" ? "IDLE" : phase === "out" ? "DISSOLVE" : "REFORM";
+        $("hud-i").textContent = (pending + 1) + " / " + MODELS.length;
+        $("hud-n").textContent = CFG.N.toLocaleString();
+        [...$("dots").children].forEach((d, i) => {
+          d.classList.toggle("active", i === pending);
+          d.classList.toggle("ready", !!ready[i]);
+        });
+      }
+
+      function exportPLY() {
+        const N = CFG.N, out = new Array(N);
+        for (let i = 0; i < N; i++) {
+          const i3 = i * 3;
+          out[i] = dispP[i3].toFixed(4) + " " + dispP[i3 + 1].toFixed(4) + " " + dispP[i3 + 2].toFixed(4) +
+            " " + c255(dispC[i3] * 255) + " " + c255(dispC[i3 + 1] * 255) + " " + c255(dispC[i3 + 2] * 255);
+        }
+        const txt = "ply\nformat ascii 1.0\ncomment exported from particle morph viewer\n" +
+          "element vertex " + N + "\nproperty float x\nproperty float y\nproperty float z\n" +
+          "property uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n" + out.join("\n") + "\n";
+        const url = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
+        const a = document.createElement("a");
+        a.href = url; a.download = (MODELS[pending] || MODELS[cur]).en.replace(/\s+/g, "-") + ".ply";
+        a.click(); URL.revokeObjectURL(url);
+      }
+
+      /* ============ 8. 启动 ============ */
+      (async function boot() {
+        try {
+          await loadDeps();
+        } catch (e) {
+          $("loading").innerHTML = '<div><div class="err">' + e.message + "</div></div>";
+          return;
+        }
+        $("loading-msg").textContent = "正在生成点云模型…";
+        initScene();
+        await asyncPrepare(0);
+        show(0);
+        $("loading").classList.add("hide");
+        // 空闲时预生成其余模型
+        let i = 1;
+        (function step() {
+          if (i >= MODELS.length) return;
+          if (MODELS[i].url || MODELS[i].source === "baked") {
+            asyncPrepare(i).catch((e) => { console.warn("模型加载失败", i, e); }).then(() => { i++; updateUI(); setTimeout(step, 30); });
+          } else {
+            prepare(i); i++; updateUI(); setTimeout(step, 30);
+          }
+        })();
+      })();
+    </script>
+  </body>
+</html>

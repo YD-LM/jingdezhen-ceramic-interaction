@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>景德镇 · 拉坯工坊</title>
+<style>
+:root{
+  --paper:#f5f0e6;
+  --paper2:#efe8da;
+  --card:#fffdf8;
+  --ink:#2b2724;
+  --sub:#6d6459;
+  --faint:#9a9086;
+  --line:#e0d7c6;
+  --line2:#cfc4b0;
+  --seal:#a8382b;
+  --teal:#2f5d62;
+  --gold:#b08a3c;
+  --shadow:0 2px 10px rgba(80,62,40,.07), 0 10px 34px rgba(80,62,40,.06);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(1200px 700px at 50% -10%, #fbf8f1 0%, rgba(251,248,241,0) 60%),
+    var(--paper);
+  color:var(--ink);
+  font:14px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+.serif{font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+button:disabled{cursor:not-allowed;opacity:.45}
+
+/* ---------- 布局 ---------- */
+.app{height:100%;display:flex;flex-direction:column;min-width:0}
+.topbar{
+  flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:10px 20px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#fffdf8,#faf6ec);
+}
+.brand{display:flex;align-items:center;gap:12px}
+.seal{
+  width:38px;height:38px;border-radius:6px;background:var(--seal);color:#fff;
+  display:grid;place-items:center;letter-spacing:-1px;font-size:13px;line-height:1.05;
+  font-family:"Songti SC","STSong",serif;box-shadow:0 2px 8px rgba(168,56,43,.3);
+  text-align:center;padding:3px;
+}
+.brand h1{margin:0;font-size:18px;letter-spacing:3px;font-weight:600;
+  font-family:"Songti SC","STSong","Noto Serif SC",serif}
+.brand p{margin:0;font-size:10px;letter-spacing:1.6px;color:var(--faint);text-transform:uppercase}
+.topact{display:flex;gap:8px}
+.ghost{
+  border:1px solid var(--line2);background:#fffdf8;border-radius:999px;padding:6px 15px;
+  font-size:12.5px;color:var(--sub);transition:.18s;
+}
+.ghost:hover{border-color:var(--seal);color:var(--seal)}
+
+.main{flex:1;display:grid;grid-template-columns:150px minmax(0,1fr) 302px;min-height:0}
+
+/* ---------- 步骤条 ---------- */
+.steps{
+  border-right:1px solid var(--line);padding:18px 12px;overflow:auto;
+  background:linear-gradient(180deg,#faf6ec,#f5f0e6);
+}
+.steps h2{margin:0 0 14px 6px;font-size:11px;letter-spacing:2px;color:var(--faint);font-weight:600}
+.step{
+  position:relative;display:flex;align-items:center;gap:10px;width:100%;
+  padding:8px 8px 8px 6px;border-radius:8px;text-align:left;transition:.18s;color:var(--sub);
+}
+.step .dot{
+  flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--line2);
+  background:#fffdf8;display:grid;place-items:center;font-size:11px;color:var(--faint);transition:.18s;
+}
+.step .nm{font-size:13.5px;letter-spacing:1px;font-family:"Songti SC","STSong",serif;white-space:nowrap}
+.step:not(:disabled):hover{background:#fff;border-color:var(--line)}
+.step.done .dot{background:var(--teal);border-color:var(--teal);color:#fff}
+.step.done .nm{color:var(--teal)}
+.step.cur{background:#fff;box-shadow:var(--shadow)}
+.step.cur .dot{background:var(--seal);border-color:var(--seal);color:#fff}
+.step.cur .nm{color:var(--ink);font-weight:600}
+.step:disabled{opacity:.5}
+
+/* ---------- 舞台 ---------- */
+.stagewrap{position:relative;min-width:0;display:flex;flex-direction:column}
+#stage{flex:1;width:100%;display:block;touch-action:none;cursor:crosshair}
+.hud{
+  position:absolute;left:16px;top:14px;display:flex;gap:14px;flex-wrap:wrap;
+  font-size:11.5px;color:var(--sub);pointer-events:none;letter-spacing:.4px;
+}
+.hud b{display:block;color:var(--ink);font-size:14px;font-weight:600;letter-spacing:0}
+.hud span{display:block;color:var(--faint);font-size:10px;letter-spacing:1px}
+.hint{
+  position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+  background:rgba(43,39,36,.82);color:#f7f2e8;padding:7px 18px;border-radius:999px;
+  font-size:12.5px;letter-spacing:1px;pointer-events:none;white-space:nowrap;
+  max-width:92%;overflow:hidden;text-overflow:ellipsis;
+}
+.badge{
+  position:absolute;right:16px;top:14px;padding:5px 13px;border-radius:999px;
+  font-size:11.5px;letter-spacing:1.5px;border:1px solid var(--line2);
+  background:rgba(255,253,248,.9);color:var(--sub);
+}
+
+/* 窑火遮罩 */
+.kiln{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(120% 90% at 50% 100%, #4a1a08 0%, #1b0d06 70%, #120904 100%);z-index:5}
+.kiln.on{display:flex}
+.kiln .kt{font-family:"Songti SC","STSong",serif;font-size:26px;letter-spacing:8px;color:#ffd9a0;
+  text-shadow:0 0 24px rgba(255,140,40,.6)}
+.kiln .kbar{width:min(420px,68%);height:5px;border-radius:99px;background:rgba(255,255,255,.14);margin:22px 0 12px;overflow:hidden}
+.kiln .kbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb648,#ff5f1f);transition:width .12s linear}
+.kiln .kmsg{font-size:12.5px;color:#ffcf9b;letter-spacing:2px;min-height:20px;opacity:.9;font-family:"Songti SC",serif}
+.kiln .klog{margin-top:16px;font-size:11px;color:rgba(255,205,150,.55);letter-spacing:1px;text-align:center;line-height:1.9}
+.flames{position:absolute;bottom:0;left:0;right:0;height:56%;pointer-events:none;overflow:hidden}
+.flames i{position:absolute;bottom:-30px;width:120px;height:190px;border-radius:50% 50% 46% 46%;
+  background:radial-gradient(60% 70% at 50% 100%, rgba(255,196,88,.95), rgba(255,110,30,.55) 45%, rgba(255,80,20,0) 72%);
+  filter:blur(9px);animation:flick 1.5s ease-in-out infinite;mix-blend-mode:screen}
+@keyframes flick{0%,100%{transform:scaleY(.86) translateY(6px);opacity:.75}50%{transform:scaleY(1.12) translateY(-8px);opacity:1}}
+
+/* ---------- 面板 ---------- */
+.panel{border-left:1px solid var(--line);overflow:auto;padding:18px 16px 28px;background:#faf6ec}
+.panel h3{margin:0 0 4px;font-size:16px;letter-spacing:3px;font-family:"Songti SC","STSong",serif}
+.panel .desc{margin:0 0 16px;font-size:12px;color:var(--sub);line-height:1.8}
+.blk{margin-bottom:20px}
+.blk>label{display:block;font-size:11px;letter-spacing:2px;color:var(--faint);margin-bottom:9px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.grid.g2{grid-template-columns:repeat(2,1fr)}
+.sw{
+  border:1px solid var(--line2);border-radius:9px;padding:8px 4px 7px;background:#fffdf8;
+  text-align:center;transition:.16s;
+}
+.sw .chip{width:100%;height:26px;border-radius:5px;margin-bottom:5px;box-shadow:inset 0 -6px 10px rgba(0,0,0,.10), inset 0 3px 6px rgba(255,255,255,.5)}
+.sw .nm{font-size:11px;color:var(--sub);letter-spacing:.5px;font-family:"Songti SC",serif}
+.sw:hover{transform:translateY(-1px);border-color:var(--line2)}
+.sw.on{border-color:var(--seal);box-shadow:0 0 0 2px rgba(168,56,43,.13)}
+.sw.on .nm{color:var(--seal)}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.row input[type=range]{flex:1;accent-color:var(--seal);height:3px}
+.row .val{font-size:11.5px;color:var(--sub);min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.btn{
+  width:100%;border-radius:9px;padding:10px;background:var(--ink);color:#f7f2e8;
+  letter-spacing:3px;font-size:13px;font-family:"Songti SC",serif;transition:.18s;
+}
+.btn:hover{background:var(--seal)}
+.btn.line{background:#fffdf8;color:var(--sub);border:1px solid var(--line2)}
+.btn.line:hover{border-color:var(--seal);color:var(--seal);background:#fff}
+.btn.sm{padding:8px;font-size:12px;letter-spacing:2px}
+.btnrow{display:flex;gap:7px}
+.pb{height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 4px}
+.pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),#5c8f88);transition:width .1s linear}
+.note{font-size:11.5px;color:var(--sub);line-height:1.85;background:#fff;border:1px solid var(--line);
+  border-radius:9px;padding:10px 12px}
+.note b{color:var(--seal)}
+.kv{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);padding:4px 0;border-bottom:1px dashed var(--line)}
+.kv b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.grade{text-align:center;padding:14px 0 6px}
+.grade .g{font-family:"Songti SC",serif;font-size:34px;letter-spacing:6px;color:var(--seal)}
+.grade .p{font-size:12px;color:var(--sub);letter-spacing:1px}
+.toolseg{display:flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden;background:#fffdf8}
+.toolseg button{flex:1;padding:8px 4px;font-size:12px;letter-spacing:1px;color:var(--sub);
+  font-family:"Songti SC",serif;border-right:1px solid var(--line)}
+.toolseg button:last-child{border-right:none}
+.toolseg button.on{background:var(--ink);color:#f7f2e8}
+
+/* 帮助 */
+.mask{position:fixed;inset:0;background:rgba(30,26,22,.42);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.mask.on{display:flex}
+.modal{background:var(--card);border-radius:14px;max-width:520px;width:100%;padding:26px 28px;box-shadow:0 24px 60px rgba(0,0,0,.25);max-height:86vh;overflow:auto}
+.modal h3{margin:0 0 14px;font-size:19px;letter-spacing:4px;font-family:"Songti SC",serif}
+.modal ol{margin:0;padding-left:20px;font-size:13px;line-height:2;color:var(--sub)}
+.modal ol b{color:var(--ink)}
+.modal .kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;
+  padding:0 6px;font-size:11px;background:#fff;color:var(--ink);margin:0 2px}
+
+@media (max-width:1080px){
+  .main{grid-template-columns:126px minmax(0,1fr) 262px}
+  .panel{padding:14px 12px}
+}
+@media (max-width:860px){
+  .main{grid-template-columns:1fr;grid-template-rows:auto minmax(320px,1fr) auto}
+  .steps{display:flex;gap:6px;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line);padding:10px}
+  .steps h2{display:none}
+  .step .nm{display:none}
+  .panel{border-left:none;border-top:1px solid var(--line);max-height:44vh}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="seal">景德</div>
+      <div>
+        <h1>拉坯工坊</h1>
+        <p>Jingdezhen Pottery Simulator</p>
+      </div>
+    </div>
+    <div class="topact">
+      <button class="ghost" id="btnHelp">玩法说明</button>
+      <button class="ghost" id="btnReset">重新开始</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <nav class="steps" id="steps"></nav>
+
+    <section class="stagewrap">
+      <canvas id="stage"></canvas>
+      <div class="hud" id="hud"></div>
+      <div class="badge" id="badge"></div>
+      <div class="hint" id="hint"></div>
+      <div class="kiln" id="kiln">
+        <div class="flames" id="flames"></div>
+        <div class="kt" id="kt">窑 火</div>
+        <div class="kbar"><i id="kbar"></i></div>
+        <div class="kmsg" id="kmsg">装窑完毕，待命</div>
+        <div class="klog" id="klog"></div>
+      </div>
+    </section>
+
+    <aside class="panel" id="panel"></aside>
+  </main>
+</div>
+
+<div class="mask" id="helpMask">
+  <div class="modal">
+    <h3>玩法说明</h3>
+    <ol>
+      <li><b>练泥</b>：选一种泥料，按住「揉泥」把泥练匀。练得越匀，烧成越不易开裂。</li>
+      <li><b>定中心</b>：泥团必须正在转盘中心。光标摆动时点「定心」，三次取平均，越准越正。</li>
+      <li><b>开孔</b>：在泥团正中按住鼠标向下压，开出内腔。</li>
+      <li><b>拉坯</b>：在器壁上按住鼠标 —— 往外拖器壁鼓出，往里拖收窄；按住 <span class="kbd">Shift</span> 上下拖可提拉或压低器身。泥量守恒，收一处则另一处自会鼓出。</li>
+      <li><b>修坯</b>：用修匀刷把器面抹平，再挖出圈足。</li>
+      <li><b>上釉</b>：选釉色与釉层厚薄，凹处积釉色深、口沿釉薄露胎。</li>
+      <li><b>烧制</b>：设定窑温与气氛，点火。还原焰会让铜红发色，温度过高则可能变形或开裂。</li>
+    </ol>
+    <div style="margin-top:16px;text-align:right"><button class="ghost" id="btnCloseHelp">知道了</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   景德镇 · 拉坯工坊  ——  原生 HTML + CSS + JS
+   渲染核心：Canvas 2D 绘制「旋转体」（surface of revolution）
+   ===================================================================== */
+
+/* ---------------- 基础工具 ---------------- */
+const N = 96;          // 轮廓数据点数（底 -> 顶）
+const RN = 54;         // 渲染层数
+const SEG = 18;        // 角向分段（可见半圈 0~π）
+const TILT = 0.35;     // 俯视压缩 sin(phi)
+const clamp = (v,a,b)=>v<a?a:(v>b?b:v);
+const lerp = (a,b,t)=>a+(b-a)*t;
+const smoothstep = (a,b,x)=>{const t=clamp((x-a)/(b-a||1e-6),0,1);return t*t*(3-2*t);};
+const TAU = Math.PI*2;
+
+function hex2rgb(h){
+  h=h.replace('#','');
+  return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function css(c){return 'rgb('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+')';}
+function mulberry32(a){
+  return function(){
+    a|=0;a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+/* ---------------- 材质数据 ---------------- */
+const CLAYS = {
+  porcelain:{name:'白瓷泥', raw:'#e7e3d9', fired:'#f4f2ec', grain:.35, shrink:.88, note:'胎质细腻，景德镇镇窑之本'},
+  gaobai:   {name:'高白泥', raw:'#f0eee8', fired:'#fbf9f5', grain:.2,  shrink:.90, note:'白度极高，釉色最显清透'},
+  qing:     {name:'影青泥', raw:'#dfe5e0', fired:'#eff3ef', grain:.3,  shrink:.89, note:'略含铁，青白相映'},
+  zisha:    {name:'紫砂泥', raw:'#8d5c45', fired:'#7a5239', grain:.95, shrink:.92, note:'砂性重，透气不透水'},
+  cutao:    {name:'粗陶泥', raw:'#b48c69', fired:'#a37d5b', grain:1.0, shrink:.93, note:'含砂粗朴，最见火痕'},
+  heitao:   {name:'黑陶泥', raw:'#514943', fired:'#3d3833', grain:.6,  shrink:.90, note:'渗炭呈黑，沉静如漆'}
+};
+const GLAZES = {
+  none:    {name:'素烧',   c1:'#ece7dc', c2:'#d5cec0', gloss:.18, crackle:0,  vary:0},
+  yingqing:{name:'影青釉', c1:'#c2dbd4', c2:'#88aea6', gloss:.86, crackle:.12,vary:.1},
+  tianqing:{name:'天青釉', c1:'#b3cbdb', c2:'#7899b4', gloss:.92, crackle:.3, vary:.12},
+  jihong:  {name:'祭红釉', c1:'#c04335', c2:'#7d1c17', gloss:.82, crackle:0,  vary:.35},
+  langyao: {name:'郎窑红', c1:'#ad3220', c2:'#571009', gloss:.96, crackle:.22,vary:.45},
+  qinghua: {name:'青花',   c1:'#f0f3f4', c2:'#dde5ea', gloss:.86, crackle:0,  vary:.06, motif:true},
+  chaye:   {name:'茶叶末', c1:'#85824a', c2:'#4b4a28', gloss:.62, crackle:.1, vary:.3},
+  yaobian: {name:'窑变釉', c1:'#8a3a58', c2:'#2c4a7d', gloss:.92, crackle:.18,vary:1},
+  ge:      {name:'哥窑',   c1:'#e2dccb', c2:'#b8ae98', gloss:.7,  crackle:1,  vary:.08}
+};
+const PRESETS = {
+  lump:'泥团', meiping:'梅瓶', yuhuchun:'玉壶春', bowl:'罗汉碗',
+  tianqiu:'天球瓶', guan:'莲子罐', zhan:'斗笠盏'
+};
+
+/* ---------------- 状态 ---------------- */
+const S = {
+  step:0,
+  clay:'porcelain',
+  wedged:0,          // 揉泥完成度
+  center:0,          // 定中心得分 0~1
+  tries:[],
+  h:.62,             // 坯高（世界单位）
+  prof:new Array(N).fill(.4),
+  open:1,            // 内底高度比例，1=实心
+  wall:.075,         // 壁厚
+  smoothQ:0,         // 表面光洁度
+  glaze:'none',
+  glazeThick:.6,
+  method:'dip',
+  temp:1280,
+  atmos:'reduction',
+  fired:false,
+  tempCurve:0,
+  result:null,
+  spin:0, spinV:1.0,
+  seed:(Math.random()*9999)|0,
+  V0:0,
+  tool:'shape',
+  brush:.13,
+  wobble:0,          // 偏心量
+  sub:'open',        // 拉坯子阶段：open / shape
+  squish:0,          // 揉泥形变动画
+  centerGame:null,
+  firing:false
+};
+const MM = 200;      // 世界单位 1 = 200mm
+
+/* ---------------- 画布 ---------------- */
+const CV = document.getElementById('stage');
+const ctx = CV.getContext('2d');
+let CW=0, CH=0, DPR=1, SC=200, CX=0, CY=0;
+function resize(){
+  const r = CV.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  CW = Math.max(320, r.width); CH = Math.max(260, r.height);
+  CV.width = Math.round(CW*DPR); CV.height = Math.round(CH*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  SC = Math.min(CW*.55, CH*.36);
+  CX = CW*.5; CY = CH*.80;
+}
+new ResizeObserver(resize).observe(CV);
+
+/* 坐标：世界 (X,Y,Z) -> 屏幕；Y 向上，Z 向观察者为正 */
+function px(X,Y,Z){return {x:CX + X*SC, y:CY - Y*SC + Z*SC*TILT};}
+
+/* ---------------- 器型数据 ---------------- */
+function rAt(t){
+  t = clamp(t,0,1);
+  const x = t*(N-1), i = Math.floor(x), f = x-i;
+  return lerp(S.prof[i], S.prof[Math.min(N-1,i+1)], f);
+}
+function volume(){
+  let v=0; const dy=S.h/(N-1);
+  for(let i=0;i<N;i++){const r=S.prof[i];v+=Math.PI*r*r*dy;}
+  // 减去内腔
+  if(S.open<0.995){
+    const ib=S.open*S.h;
+    for(let i=0;i<N;i++){
+      const y=i*dy; if(y<ib) continue;
+      const r=Math.max(0,S.prof[i]-S.wall);
+      v-=Math.PI*r*r*dy;
+    }
+  }
+  return v;
+}
+/* 泥量守恒：把手压走的那部分泥，挤到附近去 */
+function conserve(weightFn){
+  for(let it=0; it<3; it++){
+    const v = volume();
+    if(!isFinite(v)||v<=0) break;
+    let k = Math.pow(S.V0/v, .5);
+    k = clamp(k, .985, 1.015);
+    if(Math.abs(k-1)<1e-4) break;
+    for(let i=0;i<N;i++){
+      const w = weightFn ? (1-weightFn(i/(N-1))) : 1;
+      S.prof[i] = clamp(S.prof[i]*Math.pow(k,w), .03, .95);
+    }
+  }
+}
+function smoothAll(amt){
+  const a=S.prof.slice();
+  for(let i=1;i<N-1;i++){
+    S.prof[i] = lerp(a[i], (a[i-1]+a[i]*2+a[i+1])/4, amt);
+  }
+}
+function setPreset(k){
+  S.open = (k==='lump') ? 1 : .16;
+  S.wall = .075;
+  for(let i=0;i<N;i++){
+    const t=i/(N-1);
+    let r;
+    switch(k){
+      case 'lump': {
+        // 圆柱 + 圆顶
+        r = .40 * (t<.80 ? 1 : Math.sqrt(Math.max(0,1-Math.pow((t-.80)/.20,2))));
+        r = Math.max(r, t>.96?.05:.0);
+        break;
+      }
+      case 'meiping': // 小口、丰肩、瘦底
+        r = .16 + .30*Math.pow(Math.sin(Math.PI*Math.pow(t,.72)),1.15);
+        if(t>.93) r = lerp(r,.135,(t-.93)/.07);
+        break;
+      case 'yuhuchun': // 撇口、细颈、垂腹
+        r = .13 + .27*Math.pow(Math.sin(Math.PI*Math.pow(t,1.5)),1.3);
+        if(t>.90) r = lerp(r,.20,(t-.90)/.10);
+        break;
+      case 'bowl': // 敞口浅腹
+        r = .18 + .30*Math.pow(t,.55);
+        break;
+      case 'tianqiu': // 长颈球腹
+        r = .12 + .31*Math.pow(Math.sin(Math.PI*Math.pow(t,2.6)),1.0);
+        if(t>.88) r = lerp(r,.14,(t-.88)/.12);
+        break;
+      case 'guan': // 莲子罐
+        r = .20 + .24*Math.sin(Math.PI*Math.pow(t,.9));
+        break;
+      case 'zhan': // 斗笠盏
+        r = .09 + .34*Math.pow(t,.72);
+        break;
+      default: r=.4;
+    }
+    S.prof[i] = clamp(r,.04,.92);
+  }
+  if(k==='lump'){S.h=.62;} else {S.h=1.25;}
+  if(k!=='lump'){ smoothAll(.35); }
+  S.V0 = volume();
+}
+function resetAll(){
+  S.step=0; S.clay='porcelain'; S.wedged=0; S.center=0; S.tries=[];
+  S.open=1; S.wall=.075; S.smoothQ=0; S.glaze='none'; S.glazeThick=.6;
+  S.method='dip'; S.temp=1280; S.atmos='reduction'; S.fired=false;
+  S.result=null; S.tempCurve=0; S.seed=(Math.random()*9999)|0;
+  S.spinV=1.0; S.tool='shape'; S.brush=.13; S.wobble=0; S.sub='open';
+  S.centerGame=null; S.firing=false;
+  setPreset('lump');
+  buildSteps(); gotoStep(0);
+}
+function init(){ resize(); setPreset('lump'); buildSteps(); gotoStep(0); requestAnimationFrame(loop); }
+
+/* =====================================================================
+   渲染
+   ===================================================================== */
+const LIGHT = (function(){const v=[-.46,.60,.66];const l=Math.hypot(v[0],v[1],v[2]);return [v[0]/l,v[1]/l,v[2]/l];})();
+const VIEW  = [0, .345, .938];   // 视线反方向（指向相机）
+
+function shade(nx,ny,nz,base,gloss,specK,shin){
+  let d = nx*LIGHT[0]+ny*LIGHT[1]+nz*LIGHT[2];
+  if(d<0) d = d*0.25;                      // 微弱的背光散射
+  const diff = Math.max(0,d);
+  // Blinn 高光
+  let hx=LIGHT[0]+VIEW[0], hy=LIGHT[1]+VIEW[1], hz=LIGHT[2]+VIEW[2];
+  const hl=Math.hypot(hx,hy,hz); hx/=hl;hy/=hl;hz/=hl;
+  let sp = nx*hx+ny*hy+nz*hz; sp = sp>0 ? Math.pow(sp,shin) : 0;
+  const amb = .40, kd = .66;
+  const g = gloss;
+  return [
+    base[0]*(amb+diff*kd) + 255*sp*specK*g,
+    base[1]*(amb+diff*kd) + 255*sp*specK*g,
+    base[2]*(amb+diff*kd) + 255*sp*specK*g
+  ];
+}
+
+/* 是否已施釉（上釉步骤即可预览「生釉」，入窑后才玻化） */
+function glazed(){ return (S.fired || S.step>=4) && S.glaze!=='none'; }
+
+function bodyColor(t, rr){
+  const clay = CLAYS[S.clay];
+  let c = hex2rgb(S.fired ? clay.fired : clay.raw);
+  if(glazed()){
+    const g = GLAZES[S.glaze];
+    let c1 = hex2rgb(g.c1), c2 = hex2rgb(g.c2);
+    if(g.vary>0.3){ // 窑变：沿高度双色漂移
+      const s = S.seed;
+      const k = (Math.sin(t*3.1+s*.7)*.5+.5);
+      c1 = mix(c1, hex2rgb(g.c2), k*g.vary*.8);
+      c2 = mix(c2, hex2rgb(g.vary>.7?'#c9682f':'#3a6ea5'), (1-k)*g.vary*.6);
+    }
+    if(S.atmos==='reduction' && (S.glaze==='jihong'||S.glaze==='langyao')){
+      c1 = mix(c1,[214,64,44],.28); c2 = mix(c2,[112,20,14],.25); // 还原焰铜红更艳
+    }
+    if(S.atmos==='oxidation' && (S.glaze==='jihong'||S.glaze==='langyao')){
+      c1 = mix(c1,[176,120,86],.30);
+    }
+    // 釉厚：凹处积釉、下部积釉、口沿薄釉
+    let thick = .45 + .55*rr;
+    thick *= .72 + .5*(1-t);
+    thick *= .55 + .9*S.glazeThick;
+    thick = clamp(thick,0,1.25);
+    let gc = mix(c1,c2,clamp(thick,0,1));
+    if(t>.94){ // 口沿流釉露胎
+      gc = mix(gc, c, clamp((t-.94)/.06*1.1,0,.62));
+    }
+    if(t<.06){ // 底足积釉
+      gc = mix(gc, c2, .35);
+    }
+    if(!S.fired){ // 生釉：尚未玻化，呈粉白哑光的釉浆
+      gc = mix(gc, [236,233,225], .52);
+    }
+    c = mix(c, gc, S.method==='dip' ? .93 : .82);
+  }
+  return c;
+}
+function glossOf(){
+  if(!S.fired){
+    if(glazed()) return .14;                     // 生釉：哑光
+    return .34;                                  // 湿泥：柔和的润光
+  }
+  if(S.glaze==='none') return .22;
+  return GLAZES[S.glaze].gloss;
+}
+function specOf(){
+  if(S.fired && S.glaze!=='none') return .95;
+  if(glazed()) return .18;
+  return .42;
+}
+
+function drawRoom(){
+  const g = ctx.createLinearGradient(0,0,0,CH);
+  g.addColorStop(0,'#f8f4ea'); g.addColorStop(.62,'#f1ebe0'); g.addColorStop(1,'#e6ddcd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,CW,CH);
+  // 案几
+  const tableY = CY + SC*TILT*1.05;
+  const tg = ctx.createLinearGradient(0,tableY,0,CH);
+  tg.addColorStop(0,'#6b5a49'); tg.addColorStop(.14,'#5c4c3d'); tg.addColorStop(1,'#43382d');
+  ctx.fillStyle=tg; ctx.fillRect(0,tableY,CW,CH-tableY);
+  ctx.fillStyle='rgba(255,240,215,.10)'; ctx.fillRect(0,tableY,CW,2);
+  // 背景窗光
+  const wg = ctx.createRadialGradient(CW*.24,CH*.16,10,CW*.24,CH*.16,CH*.72);
+  wg.addColorStop(0,'rgba(255,250,235,.85)'); wg.addColorStop(1,'rgba(255,250,235,0)');
+  ctx.fillStyle=wg; ctx.fillRect(0,0,CW,CH);
+}
+function drawWheel(){
+  const R = 1.05;
+  // 台面投影
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(CX, CY, R*SC, R*SC*TILT, 0,0,TAU);
+  ctx.fillStyle='rgba(60,45,30,.20)'; ctx.fill();
+  ctx.restore();
+  // 盘面
+  const g = ctx.createLinearGradient(CX-R*SC,CY-R*SC*TILT,CX+R*SC,CY+R*SC*TILT);
+  g.addColorStop(0,'#8e8375'); g.addColorStop(.45,'#a79b8b'); g.addColorStop(1,'#7e7365');
+  ctx.beginPath(); ctx.ellipse(CX,CY,R*SC,R*SC*TILT,0,0,TAU);
+  ctx.fillStyle=g; ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle='rgba(50,40,30,.28)'; ctx.stroke();
+  // 旋转标记
+  ctx.save(); ctx.beginPath(); ctx.ellipse(CX,CY,R*SC,R*SC*TILT,0,0,TAU); ctx.clip();
+  for(let i=0;i<8;i++){
+    const a = S.spin + i*TAU/8;
+    const X=Math.cos(a)*.92, Z=Math.sin(a)*.92;
+    const p = px(X,0,Z);
+    ctx.beginPath(); ctx.arc(p.x,p.y,2.6,0,TAU);
+    ctx.fillStyle='rgba(50,40,30,'+(i%2?.16:.34)+')'; ctx.fill();
+  }
+  // 同心圆刻线
+  for(const rr of [.35,.55,.75]){
+    ctx.beginPath(); ctx.ellipse(CX,CY,rr*SC,rr*SC*TILT,0,0,TAU);
+    ctx.strokeStyle='rgba(50,40,30,.10)'; ctx.lineWidth=1; ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawShadow(){
+  const rMax = Math.max(...S.prof)*1.05;
+  ctx.save();
+  ctx.translate(CX+18, CY+3);
+  ctx.beginPath(); ctx.ellipse(0,0,rMax*SC*1.02, rMax*SC*TILT*1.06,0,0,TAU);
+  const g = ctx.createRadialGradient(0,0,1,0,0,rMax*SC*1.02);
+  g.addColorStop(0,'rgba(48,34,22,.42)'); g.addColorStop(.6,'rgba(48,34,22,.18)'); g.addColorStop(1,'rgba(48,34,22,0)');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.restore();
+}
+
+/* 主渲染：外表面 + 内腔 */
+function drawBody(){
+  const gloss = glossOf();
+  const specK = specOf();
+  const shin  = S.fired && S.glaze!=='none' ? 46 : 16;
+  const grain = CLAYS[S.clay].grain;
+  const wob = S.wobble;
+
+  // 预采样
+  const ys=new Array(RN), rs=new Array(RN), acc=new Array(RN);
+  for(let i=0;i<RN;i++){
+    const t=i/(RN-1);
+    let r=rAt(t);
+    ys[i]=t*S.h; rs[i]=r;
+  }
+  for(let i=0;i<RN;i++){
+    const a=rs[Math.max(0,i-1)], b=rs[i], c=rs[Math.min(RN-1,i+1)];
+    const rpp = (a-2*b+c);               // >0 外凸，<0 内凹
+    acc[i] = clamp(.5 - rpp*10, 0, 1);   // 凹 -> 积釉
+  }
+
+  /* --- 内腔（先画，远处） --- */
+  if(S.open<0.995){
+    const ib = S.open*S.h;
+    const innerAt = (t)=>{
+      const y=t*S.h;
+      if(y<ib) return 0;
+      const k = smoothstep(ib, ib+S.h*.07, y);
+      return Math.max(0, rAt(t)-S.wall)*k;
+    };
+    const LIN = 26;
+    // 内底
+    const rb = innerAt(Math.min(1,(ib/S.h)+.02));
+    if(rb>0.004){
+      const p0=px(0,ib,0);
+      ctx.beginPath(); ctx.ellipse(p0.x,p0.y,rb*SC,rb*SC*TILT,0,0,TAU);
+      let bc = bodyColor(ib/S.h, .8);
+      bc = shade(0,1,0, bc, gloss*.5, specK*.3, shin);
+      ctx.fillStyle=css([bc[0]*.52,bc[1]*.52,bc[2]*.53]); ctx.fill();
+    }
+    // 内壁（远侧 θ∈[π,2π]）
+    const order=[];
+    for(let j=0;j<SEG;j++) order.push(j);
+    for(let i=0;i<LIN;i++){
+      const t0=lerp(ib/S.h, 1, i/LIN), t1=lerp(ib/S.h, 1, (i+1)/LIN);
+      const y0=t0*S.h, y1=t1*S.h;
+      const r0=innerAt(t0), r1=innerAt(t1);
+      if(r0<.004&&r1<.004) continue;
+      const dy=y1-y0, dr=r1-r0, len=Math.hypot(dy,dr)||1e-6;
+      let nr=dy/len, ny=-dr/len;
+      const occ = .30+.70*Math.pow(smoothstep(0,1,(y0-ib)/Math.max(1e-6,S.h-ib)),.6);
+      for(let j=0;j<SEG;j++){
+        const a0=Math.PI+Math.PI*j/SEG, a1=Math.PI+Math.PI*(j+1)/SEG, am=(a0+a1)/2;
+        const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+        const pA=px(r0*c0,y0,r0*s0), pB=px(r1*c0,y1,r1*s0);
+        const pC=px(r1*c1,y1,r1*s1), pD=px(r0*c1,y0,r0*s1);
+        // 内壁法线朝内
+        const nx=-nr*Math.cos(am), ny3=-ny, nz=-nr*Math.sin(am);
+        let col = shade(nx,ny3,nz, bodyColor(t0, acc[Math.min(RN-1,(t0*(RN-1))|0)]), gloss*.75, specK*.35, shin);
+        col=[col[0]*occ,col[1]*occ,col[2]*occ];
+        ctx.beginPath();
+        ctx.moveTo(pA.x,pA.y); ctx.lineTo(pB.x,pB.y); ctx.lineTo(pC.x,pC.y); ctx.lineTo(pD.x,pD.y); ctx.closePath();
+        ctx.fillStyle=css(col); ctx.fill();
+      }
+    }
+  }
+
+  /* --- 外表面：层从底到顶，层内由边缘向中心（近处后画） --- */
+  const jOrder=[];
+  for(let k=0;k<SEG;k++){
+    const j = k%2 ? SEG-1-((k-1)>>1) : k>>1;
+    if(j>=0&&j<SEG) jOrder.push(j);
+  }
+  const wetTex = S.fired ? .012 : .045*grain;
+  for(let i=0;i<RN-1;i++){
+    const t0=i/(RN-1), t1=(i+1)/(RN-1);
+    const y0=ys[i], y1=ys[i+1], r0=rs[i], r1=rs[i+1];
+    const dy=y1-y0, dr=r1-r0, len=Math.hypot(dy,dr)||1e-6;
+    const nr=dy/len, ny=-dr/len;
+    const tm=(t0+t1)/2;
+    const base = bodyColor(tm, (acc[i]+acc[i+1])/2);
+    // 偏心（定心不准 -> 器随转盘摆动）
+    const off0 = wob? wob*Math.sin(S.spin + ys[i]*3.1 + S.seed) : 0;
+    const off1 = wob? wob*Math.sin(S.spin + ys[i+1]*3.1 + S.seed) : 0;
+    for(let k=0;k<jOrder.length;k++){
+      const j=jOrder[k];
+      const a0=Math.PI*j/SEG, a1=Math.PI*(j+1)/SEG, am=(a0+a1)/2;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      const pA=px(r0*c0+off0,y0,r0*s0), pB=px(r1*c0+off1,y1,r1*s0);
+      const pC=px(r1*c1+off1,y1,r1*s1), pD=px(r0*c1+off0,y0,r0*s1);
+      const nx=nr*Math.cos(am), ny3=ny, nz=nr*Math.sin(am);
+      let col = shade(nx,ny3,nz, base, gloss, specK, shin);
+      // 拉坯螺旋指痕 + 竖向不均（随转盘移动）
+      const tw = Math.sin(ys[i]*52 + S.spin*0)*wetTex
+               + Math.sin((am+S.spin)*3 + ys[i]*2.4)*wetTex*.55;
+      const f = 1+tw;
+      ctx.beginPath();
+      ctx.moveTo(pA.x,pA.y); ctx.lineTo(pB.x,pB.y); ctx.lineTo(pC.x,pC.y); ctx.lineTo(pD.x,pD.y); ctx.closePath();
+      ctx.fillStyle=css([col[0]*f,col[1]*f,col[2]*f]);
+      ctx.fill();
+      ctx.strokeStyle=css([col[0]*f,col[1]*f,col[2]*f]); ctx.lineWidth=.7; ctx.stroke();
+    }
+  }
+
+  /* --- 口沿 --- */
+  const rt = rs[RN-1];
+  if(rt>.004){
+    const p=px(0,S.h,0);
+    ctx.beginPath(); ctx.ellipse(p.x,p.y,rt*SC,rt*SC*TILT,0,0,TAU);
+    const rc = bodyColor(1,.2);
+    const lit = shade(0,.4,.9, rc, gloss, specK*1.2, shin);
+    ctx.strokeStyle=css([Math.min(255,lit[0]*1.06),Math.min(255,lit[1]*1.06),Math.min(255,lit[2]*1.06)]);
+    ctx.lineWidth=2.2; ctx.stroke();
+    if(S.open>=0.995){ // 未开孔：填个圆顶
+      ctx.fillStyle=css(shade(.1,.85,.5, bodyColor(1,.5), gloss, specK, shin));
+      ctx.fill();
+    }
+  }
+
+  /* --- 釉面装饰 --- */
+  if(glazed()){
+    const g=GLAZES[S.glaze];
+    if(g.motif) drawMotif();
+    if(S.fired && (g.crackle>0.02 || (S.result&&S.result.cracks))) drawCrackle();
+  }
+  if(S.result && S.result.cracks) drawCracks();
+}
+/* 青花缠枝纹（未烧时钴料呈灰黑，出窑才发蓝） */
+function drawMotif(){
+  const rnd=mulberry32(S.seed+7);
+  const rings=[[.62,.030],[.70,.018],[.78,.026]];
+  const A = S.fired ? '35,72,140' : '92,90,86';
+  const al = S.fired ? .80 : .42;
+  ctx.save();
+  for(const [tf,sz] of rings){
+    const y=tf*S.h, rr=rAt(tf);
+    const n=15;
+    for(let i=0;i<n;i++){
+      const a=Math.PI*(i+.5)/n + S.spin*.6;
+      if(Math.sin(a)<.06) continue;
+      const p=px(rr*Math.cos(a), y + Math.sin(a+tf*9)*.012, rr*Math.sin(a));
+      const s=sz*SC*(.7+.6*rnd());
+      ctx.beginPath(); ctx.ellipse(p.x,p.y,s,s*.72,0,0,TAU);
+      ctx.fillStyle='rgba('+A+','+al+')'; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(p.x,p.y,s*1.7,s*1.5,0,0,TAU);
+      ctx.fillStyle='rgba('+A+','+(al*.18)+')'; ctx.fill();
+    }
+    // 弦纹
+    ctx.beginPath();
+    for(let i=0;i<=40;i++){
+      const a=Math.PI*i/40;
+      const p=px(rr*Math.cos(a), y-S.h*.035, rr*Math.sin(a));
+      i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);
+    }
+    ctx.strokeStyle='rgba('+A+','+(al*.7)+')'; ctx.lineWidth=1.4; ctx.stroke();
+  }
+  ctx.restore();
+}
+/* 开片 / 裂纹 */
+function drawCrackle(){
+  const g=GLAZES[S.glaze];
+  const rnd=mulberry32(S.seed*3+11);
+  ctx.save(); ctx.lineWidth=.8;
+  const cnt = Math.round(g.crackle*46);
+  for(let i=0;i<cnt;i++){
+    const a0=Math.PI*rnd(), t0=rnd(), len=.05+rnd()*.12;
+    const segs=3;
+    ctx.beginPath();
+    let started=false;
+    const dir = rnd()<.5 ? 1 : -1;
+    for(let s=0;s<=segs;s++){
+      const t=clamp(t0+len*(s/segs)*dir,0,1);
+      const a=a0+(rnd()-.5)*.5;
+      const r=rAt(t);
+      const p=px(r*Math.cos(a), t*S.h, r*Math.sin(a));
+      if(!started){ctx.moveTo(p.x,p.y);started=true;} else ctx.lineTo(p.x,p.y);
+    }
+    ctx.strokeStyle='rgba(70,58,42,'+(0.13+g.crackle*.22)+')';
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawCracks(){
+  const rnd=mulberry32(S.seed*5+3);
+  ctx.save(); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(38,26,20,.72)';
+  for(let i=0;i<5;i++){
+    const a0=Math.PI*rnd(), t0=.1+rnd()*.7;
+    ctx.beginPath(); let st=false;
+    for(let s=0;s<=5;s++){
+      const t=clamp(t0+(rnd()-.3)*.09*s+.02*s,0,1);
+      const a=a0+(rnd()-.5)*.35;
+      const r=rAt(t);
+      const p=px(r*Math.cos(a),t*S.h,r*Math.sin(a));
+      if(!st){ctx.moveTo(p.x,p.y);st=true;}else ctx.lineTo(p.x,p.y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+/* 揉泥阶段的挤压形变 */
+function squishDraw(){
+  if(S.squish<=0) return;
+  const k=S.squish;
+  ctx.save();
+  ctx.globalAlpha=.85;
+  ctx.fillStyle='rgba(120,95,70,.16)';
+  ctx.beginPath();
+  ctx.ellipse(CX, CY-S.h*SC*.5, SC*.5*(1+k*.12), SC*.30*(1-k*.10), 0,0,TAU);
+  ctx.fill();
+  ctx.restore();
+}
+/* 定心小游戏的光标 */
+function drawCentering(){
+  const g=S.centerGame; if(!g) return;
+  const y = CY - S.h*SC - 46;
+  const w = Math.min(340, CW*.5);
+  const x0 = CX-w/2;
+  ctx.save();
+  ctx.strokeStyle='rgba(43,39,36,.35)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x0+w,y); ctx.stroke();
+  // 目标区
+  const tgz = 26;
+  ctx.fillStyle='rgba(47,93,98,.18)';
+  ctx.fillRect(CX-tgz/2, y-11, tgz, 22);
+  ctx.strokeStyle='rgba(47,93,98,.6)'; ctx.strokeRect(CX-tgz/2,y-11,tgz,22);
+  // 指针
+  const cx2 = x0 + w*g.pos;
+  ctx.beginPath(); ctx.moveTo(cx2,y-16); ctx.lineTo(cx2,y+16);
+  ctx.strokeStyle='#a8382b'; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx2,y,4.5,0,TAU); ctx.fillStyle='#a8382b'; ctx.fill();
+  ctx.restore();
+}
+/* 工具指示 */
+function drawTool(mx,my,active){
+  if(S.fired) return;
+  if(S.step!==2 && S.step!==3) return;
+  if(mx==null) return;
+  if(S.step===3){ // 修坯刷
+    ctx.save();
+    ctx.beginPath(); ctx.arc(mx,my,20,0,TAU);
+    ctx.strokeStyle= active?'rgba(168,56,43,.8)':'rgba(43,39,36,.3)';
+    ctx.setLineDash([4,4]); ctx.lineWidth=1.2; ctx.stroke();
+    ctx.restore(); return;
+  }
+  const gz = worldFromScreen(mx,my);
+  if(!gz) return;
+  const p = px(0, gz.y, 0);
+  // 作用高度环
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(p.x,p.y, rAt(clamp(gz.y/S.h,0,1))*SC*1.02, rAt(clamp(gz.y/S.h,0,1))*SC*TILT*1.02,0,0,TAU);
+  ctx.strokeStyle='rgba(168,56,43,.45)'; ctx.setLineDash([5,5]); ctx.lineWidth=1.2; ctx.stroke();
+  ctx.setLineDash([]);
+  // 手指
+  ctx.beginPath(); ctx.arc(mx,my, active?7:5.5,0,TAU);
+  ctx.fillStyle= active?'rgba(168,56,43,.28)':'rgba(43,39,36,.16)'; ctx.fill();
+  ctx.strokeStyle= active?'rgba(168,56,43,.85)':'rgba(43,39,36,.4)'; ctx.lineWidth=1.4; ctx.stroke();
+  ctx.restore();
+}
+/* 屏幕坐标 -> 世界高度（考虑该处半径带来的投影偏移） */
+function worldFromScreen(mx,my){
+  let Y = (CY-my)/SC;
+  for(let k=0;k<2;k++){
+    const t=clamp(Y/Math.max(1e-6,S.h),0,1);
+    const r=rAt(t);
+    Y = (CY - my + r*SC*TILT*.55)/SC;
+  }
+  return {y:clamp(Y,0,S.h), t:clamp(Y/Math.max(1e-6,S.h),0,1)};
+}
+
+function render(mouse){
+  drawRoom();
+  drawWheel();
+  drawShadow();
+  squishDraw();
+  drawBody();
+  drawCentering();
+  if(mouse) drawTool(mouse.x,mouse.y,mouse.down);
+  if(S.fired && S.step===6){
+    // 聚光
+    const g=ctx.createRadialGradient(CX,CY-S.h*SC*.5,SC*.4,CX,CY-S.h*SC*.5,SC*2.6);
+    g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(1,'rgba(40,30,20,.20)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,CW,CH);
+  }
+}
+
+/* =====================================================================
+   交互
+   ===================================================================== */
+let mouse={x:0,y:0,down:false,lx:0,ly:0,in:false};
+function localPos(e){
+  const r=CV.getBoundingClientRect();
+  return {x:e.clientX-r.left, y:e.clientY-r.top};
+}
+CV.addEventListener('pointerdown',e=>{
+  CV.setPointerCapture(e.pointerId);
+  const p=localPos(e); mouse.x=p.x; mouse.y=p.y; mouse.lx=p.x; mouse.ly=p.y; mouse.down=true; mouse.in=true;
+  onDown(p);
+});
+CV.addEventListener('pointermove',e=>{
+  const p=localPos(e);
+  mouse.lx=mouse.x; mouse.ly=mouse.y; mouse.x=p.x; mouse.y=p.y; mouse.in=true;
+  if(mouse.down) onDrag(p);
+});
+window.addEventListener('pointerup',()=>{ if(mouse.down){mouse.down=false; onUp();} });
+CV.addEventListener('pointerleave',()=>{ mouse.in=false; });
+CV.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space' && S.step===1){ e.preventDefault(); tryCenter(); }
+});
+
+function onDown(p){
+  const w=worldFromScreen(p.x,p.y);
+  if(S.step===0){ kneadPress(true); }
+  else if(S.step===1){ tryCenter(); }
+  else if(S.step===2){
+    if(S.sub==='open'){
+      const dc = Math.abs(p.x-CX)/SC;
+      if(dc < .26) { S._opening={y:p.y}; }
+    } else if(S.tool==='shape' || S.tool==='lift'){
+      S._shaping={weight:null};
+      shapeAt(p, e_shift);
+    } else {
+      smoothAt(p, .55);
+      markSmooth();
+    }
+  }
+  else if(S.step===3){ smoothAt(p,.6); markSmooth(); }
+}
+function onDrag(p){
+  if(S.step===0){ kneadMove(p); }
+  else if(S.step===2){
+    if(S.sub==='open' && S._opening){
+      const dy = (p.y - S._opening.y)/SC;      // 向下为正
+      if(dy>0){
+        S.open = clamp(S.open - dy*.9, .14, 1);
+        // 开孔把泥往外挤
+        const k=1+dy*.10;
+        for(let i=0;i<N;i++){ const t=i/(N-1); if(t>S.open*.55) S.prof[i]=clamp(S.prof[i]*k,.04,.95); }
+        S._opening.y=p.y;
+        if(S.open<=.30){ S.sub='shape'; S.V0=volume(); flashHint('孔已开好，可以拉坯了'); buildPanel(); }
+      }
+    }
+    else if(S.tool==='shape'||S.tool==='lift'){ shapeAt(p,e_shift); }
+    else { smoothAt(p,.55); markSmooth(); }
+  }
+  else if(S.step===3){ smoothAt(p,.6); markSmooth(); }
+}
+function onUp(){
+  if(S.step===0) kneadPress(false);
+  S._opening=null; S._shaping=null; S._smoothing=null;
+}
+let e_shift=false;
+window.addEventListener('keydown',e=>{ if(e.key==='Shift') e_shift=true; });
+window.addEventListener('keyup', e=>{ if(e.key==='Shift') e_shift=false; });
+
+/* --- 练泥 --- */
+let kneading=false;
+function kneadPress(on){
+  kneading=on;
+  const kb=document.getElementById('btnKnead');
+  if(kb) kb.style.background = on ? 'var(--seal)' : '';
+  if(!on){ S.squish=0; return; }
+  const tick=()=>{
+    if(!kneading || S.step!==0){ kneading=false; S.squish=0; if(kb) kb.style.background=''; return; }
+    S.squish = clamp(Math.abs(Math.sin(performance.now()/190)),0,1);
+    S.wedged = clamp(S.wedged + .014, 0, 1);
+    updateKneadUI();
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+function kneadMove(p){
+  if(!kneading) return;
+  S.squish = clamp(Math.abs(Math.sin(performance.now()/190)),0,1);
+  S.wedged = clamp(S.wedged + .012, 0, 1);
+  updateKneadUI();
+  if(S.wedged>=1 && !S._kdone){ S._kdone=true; flashHint('泥已练匀，气孔尽去'); }
+}
+window.addEventListener('pointerup',()=>{ if(kneading) kneadPress(false); });
+
+/* --- 定中心 --- */
+function startCenterGame(){
+  S.centerGame={pos:.5, dir:1, speed:1.15, tries:0, total:0};
+  S.tries=[];
+  flashHint('光标经过中心区时，点击画面或按空格 —— 共三次');
+  buildPanel();
+}
+function tryCenter(){
+  if(!S.centerGame) return;
+  const g=S.centerGame;
+  const err = Math.abs(g.pos-.5)*2;         // 0~1
+  const score = clamp(1-err*1.5,0,1);
+  S.tries.push({err:err, score:score});
+  g.tries++; g.total+=score;
+  flashHint('第 '+g.tries+' 次：偏差 '+Math.round(err*100)+'%　'+(err<.15?'稳！':(err<.4?'尚可':'偏了')));
+  if(g.tries>=3){
+    S.center = clamp(g.total/3,0,1);
+    S.centerGame=null;
+    S.wobble = (1-S.center)*.055;
+    flashHint('定心完成：'+Math.round(S.center*100)+' 分'+(S.center<.4?'　—— 泥有些偏心，坯会晃':'　—— 泥正了'));
+    buildPanel(); buildSteps();
+  } else {
+    g.speed = 1.15 + g.tries*.45;
+    buildPanel();
+  }
+}
+
+/* --- 拉坯塑形 --- */
+function shapeAt(p, shift){
+  const w=worldFromScreen(p.x,p.y);
+  const target = Math.abs(p.x-CX)/SC;
+  if(shift || S.tool==='lift'){
+    // 提拉 / 压低
+    const dy=(mouse.ly-p.y)/SC;
+    const old=S.h;
+    S.h = clamp(S.h + dy*.85, .30, 1.85);
+    const k=Math.sqrt(old/Math.max(1e-6,S.h));
+    for(let i=0;i<N;i++) S.prof[i]=clamp(S.prof[i]*k,.03,.95);
+  } else {
+    const t=w.t;
+    const cur=rAt(t);
+    const diff = clamp(target-cur, -.05, .05);
+    const sig=S.brush;
+    const W=(tt)=>Math.exp(-Math.pow((tt-t)/sig,2)/2);
+    for(let i=0;i<N;i++){
+      const tt=i/(N-1), ww=W(tt);
+      if(ww<0.004) continue;
+      let nv=lerp(S.prof[i], target, ww*.42);
+      if(nv>cur && diff>0) nv=Math.min(nv, target);
+      S.prof[i]=clamp(nv,.035,.95);
+    }
+    conserve(W);
+  }
+  S.smoothQ = clamp(S.smoothQ-.004,0,1);
+  updateHUD();
+}
+/* --- 修坯平滑 --- */
+function smoothAt(p,amt){
+  const w=worldFromScreen(p.x,p.y);
+  const t=w.t, sig=S.brush;
+  const a=S.prof.slice();
+  for(let i=1;i<N-1;i++){
+    const tt=i/(N-1);
+    const ww=Math.exp(-Math.pow((tt-t)/sig,2)/2);
+    if(ww<0.004) continue;
+    S.prof[i]=lerp(a[i],(a[i-1]+a[i]*2+a[i+1])/4, amt*ww);
+  }
+}
+function markSmooth(){ S.smoothQ=clamp(S.smoothQ+.006,0,1); updateHUD(); }
+/* 表面光洁度：与「充分平滑后的器型」的差异越小越光洁 */
+function evenness(){
+  const a=S.prof.slice(), b=S.prof.slice();
+  for(let k=0;k<8;k++)
+    for(let i=1;i<N-1;i++)
+      b[i]=(b[i-1]+b[i]*2+b[i+1])/4;
+  let d=0;
+  for(let i=0;i<N;i++) d+=Math.abs(a[i]-b[i]);
+  return clamp(1-(d/N)*90, 0, 1);
+}
+
+/* =====================================================================
+   界面
+   ===================================================================== */
+const STEPS=['练泥','定中心','拉坯','修坯','上釉','烧制','成品'];
+const elSteps=document.getElementById('steps');
+const elPanel=document.getElementById('panel');
+const elHint=document.getElementById('hint');
+const elHud=document.getElementById('hud');
+const elBadge=document.getElementById('badge');
+
+function buildSteps(){
+  elSteps.innerHTML='<h2>工 序</h2>';
+  STEPS.forEach((n,i)=>{
+    const b=document.createElement('button');
+    b.className='step'+(i===S.step?' cur':'')+(i<S.step?' done':'');
+    b.innerHTML='<span class="dot">'+(i<S.step?'✓':(i+1))+'</span><span class="nm">'+n+'</span>';
+    b.disabled = i>S.step+1 || (i===6 && !S.fired);
+    b.onclick=()=>{ if(i<=S.step) gotoStep(i); else if(i===S.step+1) next(); };
+    elSteps.appendChild(b);
+  });
+}
+function flashHint(t){ elHint.textContent=t; clearTimeout(flashHint._t); flashHint._t=setTimeout(()=>{elHint.textContent=HINTS[S.step]||'';},2600); }
+const HINTS=[
+  '选定泥料，按住「揉泥」把泥料练匀',
+  '光标经过中心时点击画面（或按空格），共三次',
+  '先在泥团正中按住向下压，开孔',
+  '用修匀刷沿器壁抹过，把指痕修平',
+  '选一种釉，看它在器表的积釉与流釉',
+  '设定窑温与气氛，点火',
+  '成品出窑'
+];
+function gotoStep(i){
+  S.step=i; elHint.textContent=HINTS[i]||'';
+  if(i===2 && S.open>=0.995){ S.sub='open'; } else if(i===2){ S.sub='shape'; }
+  if(i===1 && !S.centerGame && S.center===0) startCenterGame();
+  buildSteps(); buildPanel(); updateHUD();
+}
+function next(){ gotoStep(Math.min(6,S.step+1)); }
+
+function updateHUD(){
+  const rMax=Math.max(...S.prof), rTop=S.prof[N-1], rBot=S.prof[0];
+  const items=[];
+  items.push(['通高', Math.round(S.h*MM)+' mm']);
+  items.push(['最大径', Math.round(rMax*2*MM)+' mm']);
+  items.push(['口径', Math.round(rTop*2*MM)+' mm']);
+  items.push(['底径', Math.round(rBot*2*MM)+' mm']);
+  if(S.open<0.995) items.push(['壁厚', Math.round(S.wall*MM*.5*10)/10+' mm']);
+  if(S.step>=3) items.push(['光洁度', Math.round(evenness()*100)+'%']);
+  elHud.innerHTML = items.map(it=>'<div><b>'+it[1]+'</b><span>'+it[0]+'</span></div>').join('');
+  elBadge.textContent = S.fired ? '已出窑' : (S.step===2 ? (S.sub==='open'?'开孔':'拉坯') : STEPS[S.step]);
+}
+function updateKneadUI(){
+  const bar=document.getElementById('wedBar');
+  const tx=document.getElementById('wedTx');
+  if(bar) bar.style.width=(S.wedged*100)+'%';
+  if(tx) tx.textContent='均匀度 '+Math.round(S.wedged*100)+'%';
+}
+
+/* ---------- 面板 ---------- */
+function buildPanel(){
+  const P=elPanel;
+  if(S.step===0){
+    P.innerHTML=`
+      <h3>练 泥</h3>
+      <p class="desc">泥料是根本。练泥是把泥中的气泡与硬块揉出去，练得越匀，入窑越不易开裂变形。</p>
+      <div class="blk"><label>选 泥</label><div class="grid" id="clayGrid"></div></div>
+      <div class="blk">
+        <label>揉 泥</label>
+        <div class="pb"><i id="wedBar"></i></div>
+        <div class="kv"><span id="wedTx">均匀度 0%</span><b>${CLAYS[S.clay].note}</b></div>
+        <div style="height:9px"></div>
+        <button class="btn" id="btnKnead">按 住 揉 泥</button>
+        <div style="height:7px"></div>
+        <button class="btn line sm" id="btnKneadAuto">请师傅代练（一次练匀）</button>
+      </div>
+      <div class="note">练泥到 <b>60%</b> 以上才算合格。低于此值入窑，开裂的风险会明显上升。</div>
+      <div style="height:16px"></div>
+      <button class="btn" id="btnNext">下 一 道：定中心</button>`;
+    const grid=P.querySelector('#clayGrid');
+    Object.keys(CLAYS).forEach(k=>{
+      const b=document.createElement('button');
+      b.className='sw'+(k===S.clay?' on':'');
+      b.innerHTML='<div class="chip" style="background:linear-gradient(160deg,'+CLAYS[k].raw+','+CLAYS[k].fired+')"></div><div class="nm">'+CLAYS[k].name+'</div>';
+      b.onclick=()=>{S.clay=k;buildPanel();};
+      grid.appendChild(b);
+    });
+    P.querySelector('#btnKnead').addEventListener('pointerdown',()=>kneadPress(true));
+    P.querySelector('#btnKneadAuto').onclick=()=>{S.wedged=1;S.squish=0;updateKneadUI();flashHint('师傅三下五除二，泥已练透');};
+    bindNext(P, ()=>{
+      if(S.wedged<.6 && !confirm('泥料尚未练匀（' + Math.round(S.wedged*100) + '%），强行拉坯入窑易裂。仍要继续吗？')) return false;
+      S.V0=volume(); return true;
+    });
+  }
+  else if(S.step===1){
+    const done=S.tries.length;
+    P.innerHTML=`
+      <h3>定 中 心</h3>
+      <p class="desc">泥若不在转盘正中，转起来就会晃，坯永远拉不正。这是一门手上功夫。</p>
+      <div class="blk">
+        <label>试 心 ${done}/3</label>
+        ${S.tries.map(t=>'<div class="kv"><span>偏差 '+Math.round(t.err*100)+'%</span><b>'+(t.err<.15?'稳':(t.err<.4?'可':'偏'))+'</b></div>').join('')||'<div class="kv"><span>尚未试心</span><b>—</b></div>'}
+      </div>
+      <div class="blk">
+        <button class="btn" id="btnCenter">${S.centerGame?'点击 / 空格 定心':'重新试心'}</button>
+      </div>
+      <div class="note">光标自左向右扫过，进入中间绿色区域时点击画面或按 <b>空格</b>。三次取平均，偏差越小器身越正。</div>
+      <div style="height:16px"></div>
+      <button class="btn" id="btnNext" ${S.center>0?'':'disabled'}>下 一 道：拉坯</button>`;
+    P.querySelector('#btnCenter').onclick=()=>{ startCenterGame(); };
+    bindNext(P);
+  }
+  else if(S.step===2){
+    const opened = S.open<0.995;
+    P.innerHTML=`
+      <h3>拉 坯</h3>
+      <p class="desc">${opened?'器壁已开孔，可以在器壁上按住鼠标推拉塑形了。':'先在泥团正中按住鼠标，向下压，开出内腔。'}</p>
+      <div class="blk"><label>${opened?'手 法':'开 孔'}</label>
+        <div class="toolseg" id="toolSeg">
+          <button data-t="shape" class="${S.tool==='shape'?'on':''}">塑 形</button>
+          <button data-t="lift" class="${S.tool==='lift'?'on':''}">提 拉</button>
+          <button data-t="sm" class="${S.tool==='sm'?'on':''}">抹 平</button>
+        </div>
+      </div>
+      <div class="blk"><label>手 宽</label>
+        <div class="row"><input type="range" id="brushR" min="4" max="26" value="${Math.round(S.brush*100)}"><span class="val" id="brushV">${Math.round(S.brush*100)}</span></div>
+        <div class="row"><input type="range" id="wallR" min="30" max="140" value="${Math.round(S.wall*1000)}"><span class="val" id="wallV">${(S.wall*MM*0.5).toFixed(1)}mm</span></div>
+        <div class="kv"><span>作用范围 / 壁厚</span><b>泥量守恒</b></div>
+      </div>
+      <div class="blk"><label>器 型 参 考</label>
+        <div class="grid g2" id="presetGrid"></div>
+      </div>
+      <div class="blk">
+        <button class="btn line sm" id="btnResetLump">重新揉一团泥</button>
+      </div>
+      <div class="note">${opened?'往外拖，器壁鼓出；往里拖，器壁收窄。收了一处，泥自会往别处去。按住 <b>Shift</b> 上下拖动可提拉或压低器身。':'把鼠标移到泥团正中，按住左键缓缓往下压。'}</div>
+      <div style="height:16px"></div>
+      <button class="btn" id="btnNext" ${opened?'':'disabled'}>下 一 道：修坯</button>`;
+    P.querySelectorAll('#toolSeg button').forEach(b=>{
+      b.onclick=()=>{ S.tool=b.dataset.t; buildPanel(); };
+    });
+    const br=P.querySelector('#brushR'), wr=P.querySelector('#wallR');
+    br.oninput=()=>{S.brush=br.value/100;P.querySelector('#brushV').textContent=br.value;};
+    wr.oninput=()=>{S.wall=wr.value/1000;P.querySelector('#wallV').textContent=(S.wall*MM*0.5).toFixed(1)+'mm';};
+    const pg=P.querySelector('#presetGrid');
+    Object.keys(PRESETS).forEach(k=>{
+      if(k==='lump') return;
+      const b=document.createElement('button');
+      b.className='sw'; b.innerHTML='<div class="nm">'+PRESETS[k]+'</div>';
+      b.onclick=()=>{ setPreset(k); S.sub='shape'; S.open=.16; S.V0=volume(); updateHUD(); flashHint('已套用'+PRESETS[k]+'器型'); };
+      pg.appendChild(b);
+    });
+    P.querySelector('#btnResetLump').onclick=()=>{ setPreset('lump'); S.sub='open'; S.V0=volume(); updateHUD(); flashHint('新泥一团，重新来过'); };
+    bindNext(P);
+  }
+  else if(S.step===3){
+    P.innerHTML=`
+      <h3>修 坯</h3>
+      <p class="desc">坯半干时用修坯刀修去指痕、旋出圈足。修过的器面才见得出釉下的光。</p>
+      <div class="blk"><label>光 洁 度</label>
+        <div class="pb"><i id="smBar"></i></div>
+        <div class="kv"><span id="smTx">—</span><b>目标 80% 以上</b></div>
+      </div>
+      <div class="blk"><label>手 宽</label>
+        <div class="row"><input type="range" id="brushR" min="4" max="26" value="${Math.round(S.brush*100)}"><span class="val" id="brushV">${Math.round(S.brush*100)}</span></div>
+      </div>
+      <div class="blk"><label>底 足</label>
+        <div class="btnrow">
+          <button class="btn line sm" id="btnFoot">旋 出 圈 足</button>
+          <button class="btn line sm" id="btnEven">整 器 修 匀</button>
+        </div>
+      </div>
+      <div class="note">在器壁上按住鼠标来回抹，指痕会被渐渐抹平。<b>圈足</b>会把底足收出一圈，器身更显挺拔。</div>
+      <div style="height:16px"></div>
+      <button class="btn" id="btnNext">下 一 道：上釉</button>`;
+    const smb=P.querySelector('#smBar'), smt=P.querySelector('#smTx');
+    const tick=()=>{ if(S.step!==3) return; const e=Math.round(evenness()*100);
+      smb.style.width=e+'%'; smt.textContent='光洁度 '+e+'%'; requestAnimationFrame(tick); };
+    tick();
+    const br=P.querySelector('#brushR');
+    br.oninput=()=>{S.brush=br.value/100;P.querySelector('#brushV').textContent=br.value;};
+    P.querySelector('#btnFoot').onclick=()=>{
+      for(let i=0;i<Math.round(N*.10);i++){
+        const t=i/(N-1), k=smoothstep(.10,0,t);
+        S.prof[i]=lerp(S.prof[i], S.prof[Math.round(N*.10)]*.74, k*.9);
+      }
+      smoothAll(.3); updateHUD(); flashHint('圈足已成');
+    };
+    P.querySelector('#btnEven').onclick=()=>{ smoothAll(.6); updateHUD(); flashHint('整器已修匀'); };
+    bindNext(P);
+  }
+  else if(S.step===4){
+    P.innerHTML=`
+      <h3>上 釉</h3>
+      <p class="desc">釉是陶瓷的衣裳。凹处积釉色浓，凸处釉薄色淡，口沿往往流釉露胎。</p>
+      <div class="blk"><label>釉 色</label><div class="grid" id="glazeGrid"></div></div>
+      <div class="blk"><label>釉 层</label>
+        <div class="row"><input type="range" id="gtR" min="20" max="100" value="${Math.round(S.glazeThick*100)}"><span class="val" id="gtV">${Math.round(S.glazeThick*100)}</span></div>
+      </div>
+      <div class="blk"><label>施 釉 法</label>
+        <div class="toolseg" id="mSeg">
+          <button data-m="dip" class="${S.method==='dip'?'on':''}">浸 釉</button>
+          <button data-m="brush" class="${S.method==='brush'?'on':''}">刷 釉</button>
+        </div>
+      </div>
+      <div class="note">${GLAZES[S.glaze].vary>.4?'此釉入窑变化极大，<b>窑变无双</b>，开出什么全凭火与运。':(GLAZES[S.glaze].motif?'青花以钴料绘制，<b>还原焰</b>下发色最沉静。':'釉面效果可即时预览。')}</div>
+      <div style="height:16px"></div>
+      <button class="btn" id="btnNext">下 一 道：装窑</button>`;
+    const gg=P.querySelector('#glazeGrid');
+    Object.keys(GLAZES).forEach(k=>{
+      const g=GLAZES[k];
+      const b=document.createElement('button');
+      b.className='sw'+(k===S.glaze?' on':'');
+      b.innerHTML='<div class="chip" style="background:linear-gradient(150deg,'+g.c1+','+g.c2+')"></div><div class="nm">'+g.name+'</div>';
+      b.onclick=()=>{S.glaze=k;buildPanel();};
+      gg.appendChild(b);
+    });
+    const gt=P.querySelector('#gtR');
+    gt.oninput=()=>{S.glazeThick=gt.value/100;P.querySelector('#gtV').textContent=gt.value;};
+    P.querySelectorAll('#mSeg button').forEach(b=>{ b.onclick=()=>{S.method=b.dataset.m;buildPanel();}; });
+    bindNext(P);
+  }
+  else if(S.step===5){
+    P.innerHTML=`
+      <h3>装 窑</h3>
+      <p class="desc">一器入窑，成败在天。温度、气氛、泥练得匀不匀，都要在这里结算。</p>
+      <div class="blk"><label>窑 温</label>
+        <div class="row"><input type="range" id="tpR" min="1150" max="1340" value="${S.temp}"><span class="val" id="tpV">${S.temp}℃</span></div>
+      </div>
+      <div class="blk"><label>气 氛</label>
+        <div class="toolseg" id="aSeg">
+          <button data-a="reduction" class="${S.atmos==='reduction'?'on':''}">还 原 焰</button>
+          <button data-a="oxidation" class="${S.atmos==='oxidation'?'on':''}">氧 化 焰</button>
+        </div>
+      </div>
+      <div class="blk"><label>入 窑 前 的 账</label>
+        <div class="kv"><span>泥料均匀度</span><b>${Math.round(S.wedged*100)}%</b></div>
+        <div class="kv"><span>定心</span><b>${Math.round(S.center*100)}%</b></div>
+        <div class="kv"><span>表面光洁度</span><b>${Math.round(evenness()*100)}%</b></div>
+        <div class="kv"><span>壁厚</span><b>${(S.wall*MM*0.5).toFixed(1)} mm</b></div>
+        <div class="kv"><span>釉色</span><b>${GLAZES[S.glaze].name}</b></div>
+      </div>
+      <div class="note">${S.wedged<.6?'泥未练匀，<b>开裂风险高</b>。':(S.wall<.05?'壁太薄，高温下<b>易变形</b>。':'状态尚可，静待窑火。')}</div>
+      <div style="height:16px"></div>
+      <button class="btn" id="btnFire">点 火 烧 制</button>`;
+    const tp=P.querySelector('#tpR');
+    tp.oninput=()=>{S.temp=+tp.value;P.querySelector('#tpV').textContent=S.temp+'℃';};
+    P.querySelectorAll('#aSeg button').forEach(b=>{ b.onclick=()=>{S.atmos=b.dataset.a;buildPanel();}; });
+    P.querySelector('#btnFire').onclick=fire;
+  }
+  else if(S.step===6){
+    const R=S.result||{};
+    P.innerHTML=`
+      <h3>成 品</h3>
+      <div class="grade"><div class="g">${R.grade||'—'}</div><div class="p">${R.comment||''}</div></div>
+      <div class="blk" style="margin-top:8px">
+        <div class="kv"><span>名 称</span><b>${R.name||'—'}</b></div>
+        <div class="kv"><span>胎 釉</span><b>${CLAYS[S.clay].name} · ${GLAZES[S.glaze].name}</b></div>
+        <div class="kv"><span>通 高</span><b>${Math.round(S.h*MM)} mm</b></div>
+        <div class="kv"><span>最大径</span><b>${Math.round(Math.max(...S.prof)*2*MM)} mm</b></div>
+        <div class="kv"><span>窑 温</span><b>${S.temp}℃ · ${S.atmos==='reduction'?'还原焰':'氧化焰'}</b></div>
+      </div>
+      <div class="blk"><label>掌 柜 点 评</label><div class="note">${R.review||''}</div></div>
+      <div class="blk">
+        <button class="btn" id="btnSave">下 载 图 片</button>
+        <div style="height:7px"></div>
+        <button class="btn line sm" id="btnAgain">再 拉 一 件</button>
+      </div>`;
+    P.querySelector('#btnSave').onclick=savePNG;
+    P.querySelector('#btnAgain').onclick=resetAll;
+  }
+  function bindNext(P, guard){
+    const b=P.querySelector('#btnNext');
+    if(b) b.onclick=()=>{ if(guard && guard()===false) return; next(); };
+  }
+}
+
+/* =====================================================================
+   烧制
+   ===================================================================== */
+const elKiln=document.getElementById('kiln');
+const elKbar=document.getElementById('kbar');
+const elKmsg=document.getElementById('kmsg');
+const elKlog=document.getElementById('klog');
+const elFlames=document.getElementById('flames');
+(function initFlames(){
+  for(let i=0;i<9;i++){
+    const f=document.createElement('i');
+    f.style.left=(i*11.5+ (i%3)*3)+'%';
+    f.style.animationDelay=(i*.19)+'s';
+    f.style.height=(150+((i*37)%80))+'px';
+    elFlames.appendChild(f);
+  }
+})();
+const MSGS=[
+  [200,'窑门合拢，Cold air'], [420,'小火烘烤，坯体排水'], [700,'釉面熔融，玻化开始'],
+  [980,'釉水流动，填平针眼'], [1150,'高温烧结，胎骨渐坚'], [1260,'保温阶段，火色转白'],
+  [1320,'止火，自然冷却']
+];
+function fire(){
+  if(S.firing) return;
+  S.firing=true; elKiln.classList.add('on');
+  const t0=performance.now(), dur=5200;
+  const rnd=mulberry32(S.seed*13+5);
+  let lastMsg='';
+  const step=()=>{
+    const p=clamp((performance.now()-t0)/dur,0,1);
+    const temp=Math.round(20+(S.temp-20)*Math.pow(p,.78));
+    elKbar.style.width=(p*100)+'%';
+    document.getElementById('kt').textContent=temp+' ℃';
+    for(const [tt,mm] of MSGS){ if(temp>=tt) lastMsg=mm; }
+    elKmsg.textContent=lastMsg;
+    if(p>0.35) elKlog.textContent='窑内'+(S.atmos==='reduction'?'缺氧，还原反应进行中':'氧气充足，氧化充分')+'　·　'+GLAZES[S.glaze].name+(GLAZES[S.glaze].vary>.4?'　·　釉色正在流变':'');
+    // 升温时的窑内红光
+    S.tempCurve=p;
+    if(p<1){ requestAnimationFrame(step); return; }
+    // 结算
+    settle(rnd);
+    elKiln.classList.remove('on');
+    S.firing=false;
+    updateHUD(); gotoStep(6);
+  };
+  requestAnimationFrame(step);
+}
+function settle(rnd){
+  S.fired=true;
+  const clay=CLAYS[S.clay];
+  // 收缩
+  const sh=clay.shrink;
+  S.h*=lerp(.94,sh,.6);
+  for(let i=0;i<N;i++) S.prof[i]*=lerp(.95,sh,.6);
+  S.wall*=sh;
+  // 判定
+  const even=evenness(), wedge=S.wedged, cen=S.center;
+  const wallOK=S.wall>=.05;
+  const overHeat = S.temp>1305;
+  const underHeat = S.temp<1210 && S.glaze!=='none';
+  let cracks=false, deformed=false;
+  if(wedge<.6 && rnd() < (.72-wedge*.6)) cracks=true;
+  if((overHeat && !wallOK) || (overHeat && S.h>1.5 && rnd()<.6)) deformed=true;
+  if(cen<.35 && rnd()<.5) deformed=true;
+  if(deformed){
+    const amp=.02+rnd()*.03;
+    for(let i=0;i<N;i++){
+      const t=i/(N-1);
+      S.prof[i]=clamp(S.prof[i]*(1+Math.sin(t*7+rnd()*3)*amp),.03,.95);
+    }
+    S.wobble=Math.max(S.wobble,.035);
+  }
+  // 窑变：给每种釉一个独立的色相漂移种子
+  if(GLAZES[S.glaze].vary>0) S.seed=(S.seed*7+Math.round(rnd()*9999))%99999;
+  // 评级
+  let sc=100;
+  sc-=Math.abs(wedge-1)*22;
+  sc-=Math.abs(cen-1)*16;
+  sc-=Math.abs(even-1)*20;
+  sc-=Math.abs(S.temp-1280)/60*14;
+  if(cracks) sc-=34;
+  if(deformed) sc-=22;
+  if(underHeat) sc-=12;
+  sc=clamp(Math.round(sc),0,100);
+  let grade='次品', comment='火气未退，尚欠功夫';
+  if(sc>=90){grade='神品';comment='窑火天成，可入御窑';}
+  else if(sc>=78){grade='上品';comment='形正釉润，堪称佳作';}
+  else if(sc>=62){grade='中品';comment='略有小疵，不失其用';}
+  else if(sc>=45){grade='下品';comment='形神稍散，再来一件';}
+  let review='';
+  if(cracks) review+='坯体出现裂痕——多半是泥没练匀，气泡在高温里炸开了。';
+  if(deformed) review+='器身有些走形：'+(S.temp>1305?'窑温偏高，胎骨软塌。':'定心不准，坯在转盘上一直晃。');
+  if(underHeat) review+='温度略低，釉面未能完全玻化，光泽稍闷。';
+  if(!cracks&&!deformed&&!underHeat) review+='胎釉结合良好，釉色沉稳。'+(GLAZES[S.glaze].vary>.4?'窑变之色独一无二，世间再无第二件。':'');
+  S.result={grade:grade, comment:comment, score:sc, cracks:cracks, deformed:deformed, review:review, name:nameIt()};
+}
+function nameIt(){
+  const rMax=Math.max(...S.prof), rTop=S.prof[N-1], rBot=S.prof[0];
+  const ratio=rMax/S.h, mouth=rTop/rMax, foot=rBot/rMax;
+  let shape;
+  if(ratio>.85) shape = mouth>.9?'罗汉碗':'莲子罐';
+  else if(mouth<.45) shape = foot<.6?'梅瓶':'天球瓶';
+  else if(mouth>.85) shape = ratio>.62?'斗笠盏':'撇口瓶';
+  else shape = ratio>.42?'玉壶春瓶':'赏瓶';
+  const adj=['弦纹','素面','刻花','开光','瓜棱','莲瓣','如意','卷草'];
+  const a=adj[(S.seed*3)%adj.length];
+  const gz=GLAZES[S.glaze].name.replace('釉','');
+  return (S.glaze==='none'?'素烧':gz)+a+shape;
+}
+function savePNG(){
+  const a=document.createElement('a');
+  a.download=(S.result&&S.result.name||'陶瓷')+'.png';
+  a.href=CV.toDataURL('image/png');
+  a.click();
+}
+
+/* =====================================================================
+   主循环
+   ===================================================================== */
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  S.spin += dt*S.spinV*(S.fired&&S.step===6? .35 : 1);
+  if(S.step===1 && S.centerGame){
+    const g=S.centerGame;
+    g.pos += g.dir*dt*g.speed;
+    if(g.pos>1){g.pos=1;g.dir=-1;} if(g.pos<0){g.pos=0;g.dir=1;}
+  }
+  if(S.step===0 && !kneading) S.squish*=0.9;
+  render(mouse.in?mouse:null);
+  if((S.step===2||S.step===3) && now-_hudT>140){ _hudT=now; updateHUD(); }
+  requestAnimationFrame(loop);
+}
+let _hudT=0;
+
+/* ---------------- 顶栏 ---------------- */
+document.getElementById('btnReset').onclick=()=>{ if(confirm('重新开始？当前作品将丢弃。')) resetAll(); };
+document.getElementById('btnHelp').onclick=()=>document.getElementById('helpMask').classList.add('on');
+document.getElementById('btnCloseHelp').onclick=()=>document.getElementById('helpMask').classList.remove('on');
+document.getElementById('helpMask').onclick=(e)=>{ if(e.target.id==='helpMask') e.currentTarget.classList.remove('on'); };
+
+init();
+</script>
+</body>
+</html>
