@@ -125,7 +125,7 @@ Write-Ok ('Node: ' + $nodePath)
 
 Write-Step '[2/4] 检查文件 ...'
 $serverPath = Join-Path $projectRoot 'website-server.mjs'
-$siteRoot   = Join-Path (Join-Path $projectRoot '景德镇陶瓷') '景德镇陶瓷'
+$siteRoot   = Join-Path $projectRoot 'public'
 if (-not (Test-Path -LiteralPath $serverPath)) { Write-Bad ('缺少 website-server.mjs：' + $serverPath); Read-Host '  按 Enter 退出'; exit 1 }
 if (-not (Test-Path -LiteralPath $siteRoot))   { Write-Bad ('缺少网站目录：' + $siteRoot); Read-Host '  按 Enter 退出'; exit 1 }
 Write-Ok ('网站目录：' + $siteRoot)

@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url))
-const siteRoot = path.join(projectRoot, '景德镇陶瓷', '景德镇陶瓷')
+const siteRoot = path.join(projectRoot, 'public')
 const port = Number(process.argv[2] || process.env.WEBSITE_PORT || 8080)
 const agentPort = Number(process.env.AGENT_PORT || 8787)
 const mimeTypes = {

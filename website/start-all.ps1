@@ -125,7 +125,7 @@ $websiteServer = Join-Path $projectRoot 'website-server.mjs'
 $agentServer   = Join-Path $projectRoot 'agent-server.mjs'
 $keyPath       = Join-Path $projectRoot 'agent-key.txt'
 $workspacePath = Join-Path $projectRoot 'agent-workspace.txt'
-$siteRoot      = Join-Path (Join-Path $projectRoot '景德镇陶瓷') '景德镇陶瓷'
+$siteRoot      = Join-Path $projectRoot 'public'
 $missing = New-Object System.Collections.ArrayList
 foreach ($p in @($websiteServer, $agentServer, $keyPath, $workspacePath, $siteRoot)) {
   if (-not (Test-Path -LiteralPath $p)) { [void]$missing.Add($p) }

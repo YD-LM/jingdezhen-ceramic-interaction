@@ -11,7 +11,7 @@ const enableThinking = process.env.DASHSCOPE_ENABLE_THINKING !== 'false'
 const thinkingBudget = Number(process.env.DASHSCOPE_THINKING_BUDGET || 2048)
 const endpoint = process.env.DASHSCOPE_ENDPOINT || (workspaceId ? `https://${workspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions` : '')
 const rootDirectory = path.dirname(fileURLToPath(import.meta.url))
-const siteDirectory = path.join(rootDirectory, '景德镇陶瓷', '景德镇陶瓷')
+const siteDirectory = path.join(rootDirectory, 'public')
 
 const systemPrompt = `你是“青瓷灵狐”，青花瓷网站中的专属智能导览员。你不是冷冰冰的百科检索器，而是熟悉江西景德镇陶瓷文化、愿意耐心陪用户探索的数字角色。
 
